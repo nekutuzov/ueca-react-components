@@ -1,6 +1,6 @@
 {
     "name": "ueca-react-components",
-    "version": "3.2.0",
+    "version": "3.2.1",
     "description": "Standard components and services for UECA-React applications: controls, dialogs, alerts, tooltips, routing and light/dark theming in plain HTML/CSS",
     "author": "Aleksey Suvorov <cranesoft@protonmail.com>",
     "license": "ISC",
@@ -83,7 +83,7 @@
         "react": "^19.0.0",
         "react-dom": "^19.0.0",
         "refractor": "^5.0.0",
-        "ueca-react": "^3.2.1",
+        "ueca-react": "~3.2.1",
         "vitest": "^4.0.0"
     },
     "peerDependenciesMeta": {
@@ -128,7 +128,7 @@
         "refractor": "^5.0.0",
         "typescript": "~5.8.3",
         "typescript-eslint": "^8.60.0",
-        "ueca-react": "^3.2.1",
+        "ueca-react": "~3.2.1",
         "vite": "^7.3.6",
         "vite-plugin-dts": "^4.5.4",
         "vitest": "^4.1.11"

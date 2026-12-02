@@ -1,8 +1,17 @@
 # Changelog
 
 Versions follow ueca-react's line: MAJOR.MINOR is the ueca-react line a release is built and tested
-against, PATCH is this package's own. Nothing breaks within a line: it is deprecated first and removed
-with the next one.
+against, and the only one it installs beside; PATCH is this package's own. Nothing breaks within a
+line: it is deprecated first and removed with the next one.
+
+## v3.2.1
+
+- **ueca-react is a tilde peer, `~3.2.1`.** The package installs only beside the ueca-react line it is
+  built and tested against, 3.2. 3.2.0 took `^3.2.1`, which let npm pair it with any later 3.x it had
+  never been checked on. A new ueca-react line gets a release of this package of the same
+  MAJOR.MINOR.
+
+Nothing else changed.
 
 ## v3.2.0
 

@@ -16,12 +16,15 @@ the same way as the ones in your app.
 npm install ueca-react-components ueca-react mobx mobx-react react react-dom
 ```
 
-React 19 and ueca-react 3.2 (`^3.2.1`). Four entries have optional peers of their own: `/code` needs
+React 19 and ueca-react 3.2 (`~3.2.1`). Four entries have optional peers of their own: `/code` needs
 `refractor`, `/charts` needs `plotly.js-cartesian-dist-min`, `/markdown` needs
 `@uiw/react-markdown-preview`, and `/testing` needs `vitest` and `@testing-library/react`.
 
-**Versions follow ueca-react.** 3.2.x is built and tested against ueca-react 3.2: MAJOR.MINOR is
-ueca-react's line, PATCH is this package's own (new components, fixes). Nothing breaks within a line.
+**Versions follow ueca-react.** 3.2.x is built and tested against ueca-react 3.2, and installs only
+beside it: MAJOR.MINOR is ueca-react's line, PATCH is this package's own (new components, fixes).
+Nothing breaks within a line. A new ueca-react line gets a release of this package of the same
+MAJOR.MINOR; if npm reports a conflict on `ueca-react`, its newest line is ahead of this package, and
+`ueca-react@3.2` installs the one this release takes.
 
 ## Quick start
 

@@ -1,0 +1,65 @@
+/* HealthIndicator. The face's outline and features take the status ramp's readable ink, and its disc
+   is washed in the pure status colour: the features stay legible on a light surface, where the pure
+   warning colour alone measures about 2:1. The disc is the face glyph's first element (icons.tsx). */
+
+.ueca-health-indicator {
+    display: flex;
+    align-items: center;
+    gap: var(--ueca-space-small);
+    min-width: 0;
+}
+
+.ueca-health-indicator-face {
+    flex: none;
+    line-height: 1;
+}
+
+.ueca-health-indicator-face svg > circle:first-child {
+    fill: color-mix(in srgb, var(--ueca-health-indicator-disc) 40%, transparent);
+}
+
+.ueca-health-indicator-ok .ueca-health-indicator-face {
+    color: var(--ueca-success-ink);
+    --ueca-health-indicator-disc: var(--ueca-success);
+}
+
+.ueca-health-indicator-warning .ueca-health-indicator-face {
+    color: var(--ueca-warning-ink);
+    --ueca-health-indicator-disc: var(--ueca-warning);
+}
+
+.ueca-health-indicator-critical .ueca-health-indicator-face {
+    color: var(--ueca-error-ink);
+    --ueca-health-indicator-disc: var(--ueca-error);
+}
+
+.ueca-health-indicator-unknown .ueca-health-indicator-face {
+    color: var(--ueca-ink-dim);
+    --ueca-health-indicator-disc: var(--ueca-ink-disabled);
+}
+
+.ueca-health-indicator-text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ueca-space-tiny);
+    min-width: 0;
+}
+
+.ueca-health-indicator-label {
+    font-weight: var(--ueca-weight-semibold);
+    line-height: var(--ueca-leading-tight);
+    color: var(--ueca-ink);
+}
+
+.ueca-health-indicator-large .ueca-health-indicator-label {
+    font-size: var(--ueca-text-3xl);
+}
+
+.ueca-health-indicator-medium .ueca-health-indicator-label {
+    font-size: var(--ueca-text-xl);
+}
+
+.ueca-health-indicator-detail {
+    font-size: var(--ueca-text-md);
+    color: var(--ueca-ink);
+}

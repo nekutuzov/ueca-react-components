@@ -1,0 +1,156 @@
+/* Dialog backdrop — high z-index so it sits above any screen HUD/canvas
+   (e.g. absolutely-positioned screen layers in the shared root stacking context).
+   --ueca-overlay-z is the band this instance holds while open (overlayStack.ts), so a dialog raised
+   from inside a drawer covers it. The token is only the fallback for a dialog holding no band. */
+.ueca-dialog-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: var(--ueca-overlay-z, var(--ueca-z-dialog-backdrop));
+    background-color: var(--ueca-scrim);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: fadeIn var(--ueca-motion-base) var(--ueca-ease);
+}
+
+/* Suspended, not closed — see Dialog's `hidden`. `display: none` rather than an unmount because the
+   dialog must keep the stacking band it is holding: a dialog raised from inside an edit drawer that
+   released its band here would come back UNDER that drawer. It also stops two scrims stacking into
+   a near-black page when the dialog opens a drawer of its own. */
+.ueca-dialog-backdrop.ueca-dialog-hidden {
+    display: none;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+/* Dialog container. The chrome is theme-overridable exactly as the
+   Drawer's is: a theme can make it a flat card edged by a hairline ring in the shadow rather than
+   by a border. Every default below is the designed look, so a theme that sets nothing changes
+   nothing. */
+.ueca-dialog {
+    background-color: var(--ueca-dialog-bg, var(--ueca-surface));
+    color: var(--ueca-ink);
+    border: var(--ueca-dialog-border, var(--ueca-hairline) solid var(--ueca-border));
+    border-radius: var(--ueca-dialog-radius, var(--ueca-radius-xl));
+    font-family: var(--ueca-font-ui);
+    box-shadow: var(--ueca-dialog-shadow, var(--ueca-shadow-4));
+    display: flex;
+    flex-direction: column;
+    margin: var(--ueca-space-large);
+    position: relative;
+    overflow-y: auto;
+    animation: slideIn var(--ueca-motion-base) var(--ueca-ease);
+}
+
+/* The panel takes focus from code when the dialog opens, so assistive technology starts inside it.
+   It is a container, not a control, so it draws no ring — the dialog itself is what shows. */
+.ueca-dialog:focus-visible {
+    outline: none;
+}
+
+@keyframes slideIn {
+    from {
+        transform: scale(0.9);
+        opacity: 0;
+    }
+    to {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+/* Max width variants */
+.ueca-dialog-max-xs {
+    max-width: 444px;
+}
+
+/* The rung the AlertDialog rides on, and the only one a theme can retune, e.g. to a narrower
+   message box. */
+.ueca-dialog-max-sm {
+    max-width: var(--ueca-dialog-max-sm, 600px);
+}
+
+.ueca-dialog-max-md {
+    max-width: 900px;
+}
+
+.ueca-dialog-max-lg {
+    max-width: 1200px;
+}
+
+.ueca-dialog-max-xl {
+    max-width: 1536px;
+}
+
+/* Full width */
+.ueca-dialog-fullwidth {
+    width: calc(100% - 64px);
+}
+
+/* Full screen */
+.ueca-dialog-fullscreen {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    border-radius: 0;
+    max-width: none;
+}
+
+/* Dialog sections. The three bands are separated by hairlines here; a theme whose message box is
+   ONE padded column can run them flush — so the separators and the paddings are tokens too. Such a
+   theme's gaps are set band-by-band: the gap below the title comes from the content's own top
+   padding, and the gap above the actions from the content's bottom padding, which keeps a dialog
+   with no action bar correctly padded at the foot. */
+.ueca-dialog-title {
+    padding: var(--ueca-dialog-title-pad, var(--ueca-space-small) var(--ueca-space-medium));
+    flex-shrink: 0;
+    border-bottom: var(--ueca-dialog-title-border, var(--ueca-hairline) solid var(--ueca-border));
+    color: var(--ueca-ink);
+    font-size: var(--ueca-dialog-title-font, inherit);
+    font-weight: var(--ueca-dialog-title-weight, var(--ueca-weight-bold));
+    letter-spacing: var(--ueca-dialog-title-tracking, var(--ueca-tracking-wide));
+}
+
+/* The × — its own size and ink, because a theme may want a bare grey glyph rather than the
+   40px hit target the IconButton ladder gives it. Defaults repeat the medium rung exactly. */
+.ueca-dialog-title .ueca-icon-button {
+    width: var(--ueca-dialog-close-box, var(--ueca-control-h-md));
+    height: var(--ueca-dialog-close-box, var(--ueca-control-h-md));
+    color: var(--ueca-dialog-close-ink, var(--ueca-ink-disabled));
+}
+
+.ueca-dialog-title .ueca-icon-button svg {
+    width: var(--ueca-dialog-close-icon, var(--ueca-icon-xl));
+    height: var(--ueca-dialog-close-icon, var(--ueca-icon-xl));
+}
+
+.ueca-dialog-content {
+    flex: 1 1 auto;
+    padding: var(--ueca-dialog-content-pad, var(--ueca-space-medium));
+    overflow-y: auto;
+}
+
+.ueca-dialog-content-text {
+    color: var(--ueca-ink);
+    font-size: var(--ueca-dialog-content-font, inherit);
+    line-height: var(--ueca-dialog-content-leading, var(--ueca-leading-normal));
+    overflow-wrap: anywhere;
+}
+
+.ueca-dialog-actions {
+    display: flex;
+    align-items: center;
+    padding: var(--ueca-dialog-actions-pad, var(--ueca-space-default));
+    flex-shrink: 0;
+    border-top: var(--ueca-dialog-actions-border, var(--ueca-hairline) solid var(--ueca-border));
+}

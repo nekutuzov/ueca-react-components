@@ -1,0 +1,56 @@
+.ueca-nav-item {
+    position: relative;
+    /* A label is a label, not a horizontal scroll. `anywhere` rather than `break-word`: only
+       `anywhere` lowers the min-content width, and the label sits in a flex row whose floor is
+       exactly that - so with `break-word` a long identifier still forces the rail wider. This
+       is the backstop; a label should be written to break at a space of its own accord. */
+    overflow-wrap: anywhere;
+    /* Set here rather than inherited: the parent <a> carries an inline accent colour, and a
+       sidebar of 20-odd all-blue links has no hierarchy. A rule on the element itself beats
+       the inherited inline value. */
+    color: var(--ueca-ink-dim);
+    font-size: var(--ueca-text-md);
+    background-color: transparent;
+    transition: background-color var(--ueca-motion-base) var(--ueca-ease),
+                color var(--ueca-motion-base) var(--ueca-ease);
+}
+
+.ueca-nav-item:hover:not(.ueca-disabled) {
+    background-color: var(--ueca-nav-item-hover);
+    color: var(--ueca-ink);
+}
+
+/* .disabled, not :disabled - this is a div, so the pseudo-class never matched. */
+.ueca-nav-item.ueca-disabled {
+    color: var(--ueca-nav-item-disabled);
+}
+
+.ueca-nav-item.ueca-active:not(.ueca-disabled) {
+    background-color: var(--ueca-nav-item-active);
+    color: var(--ueca-ink);
+    font-weight: var(--ueca-weight-medium);
+}
+
+/* The spine marker. Amber, because it reports position in the guide rather than offering an
+   action - the same distinction the whole palette is built on. */
+.ueca-nav-item.ueca-active:not(.ueca-disabled)::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    width: 3px;
+    background: var(--ueca-marker);
+}
+
+/* Focus lands on the <a> around the row, and an outward ring there was cut off: the rows sit flush
+   with the sidebar rail, which clips, so the ring lost both sides (and its top or bottom when the
+   focused row was scrolled to the edge). The ring is drawn inside the row instead, on the element
+   that looks like the control, as the hover and active fills are. */
+.ueca-nav-item-host .ueca-nav-link:focus-visible {
+    outline: none;
+}
+
+.ueca-nav-item-host .ueca-nav-link:focus-visible .ueca-nav-item {
+    outline: var(--ueca-stroke-emphasis) solid var(--ueca-focus-ring);
+    outline-offset: calc(-1 * var(--ueca-stroke-emphasis));
+}

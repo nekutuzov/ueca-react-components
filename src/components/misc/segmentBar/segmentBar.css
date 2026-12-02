@@ -1,0 +1,58 @@
+/* SegmentBar. Touching parts are separated by a gap in the surface colour, never by a stroke drawn
+   round them, and the empty track shows as a neutral wash. */
+
+.ueca-segment-bar {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ueca-space-default);
+    min-width: 0;
+}
+
+.ueca-segment-bar-track {
+    display: flex;
+    gap: var(--ueca-stroke-emphasis);
+    /* The bar's thickness — geometry, not a step on any scale. */
+    height: 12px;
+    border-radius: var(--ueca-radius-pill);
+    background-color: var(--ueca-chart-gap);
+    overflow: hidden;
+}
+
+.ueca-segment-bar-segment {
+    flex-basis: 0;
+    min-width: var(--ueca-space-tiny);
+}
+
+.ueca-segment-bar-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ueca-space-tiny) var(--ueca-space-small);
+    font-size: var(--ueca-text-md);
+    color: var(--ueca-ink);
+}
+
+.ueca-segment-bar-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ueca-space-tiny);
+    white-space: nowrap;
+}
+
+.ueca-segment-bar-swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: var(--ueca-radius-xs);
+}
+
+.ueca-segment-bar-count {
+    font-weight: var(--ueca-weight-semibold);
+    font-variant-numeric: tabular-nums;
+    margin-left: var(--ueca-space-tiny);
+}
+
+.ueca-segment-bar-success { background-color: var(--ueca-success); }
+.ueca-segment-bar-info    { background-color: var(--ueca-info); }
+.ueca-segment-bar-warning { background-color: var(--ueca-warning); }
+.ueca-segment-bar-error   { background-color: var(--ueca-error); }
+.ueca-segment-bar-primary { background-color: var(--ueca-accent); }
+.ueca-segment-bar-none    { background-color: var(--ueca-ink-disabled); }

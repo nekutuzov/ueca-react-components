@@ -1,0 +1,121 @@
+/* Alert base styles */
+.ueca-alert {
+    /* The containing block of the clipped severity word below. Without it the word's is the nearest
+       positioned ancestor, often the page: it sat at its place in the flow outside any scrolling
+       area, and an alert far down a scrolled panel made the whole document taller (a second,
+       outer scrollbar). */
+    position: relative;
+    display: flex;
+    align-items: center;
+    padding: var(--ueca-space-default) var(--ueca-space-small);
+    border-radius: var(--ueca-radius-sm);
+    font-size: var(--ueca-text-md);
+    line-height: var(--ueca-leading-normal);
+}
+
+.ueca-alert-icon {
+    display: flex;
+    align-items: center;
+    margin-right: 12px;
+    padding: var(--ueca-space-default) 0;
+    opacity: 0.9;
+}
+
+/* The severity's word, for a screen reader only: the icon says it to the eye. Clipped to nothing
+   rather than `display: none`, which would hide it from the reader too. */
+.ueca-alert-severity {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.ueca-alert-message {
+    flex: 1;
+    min-width: 0;              /* allow the flex child to shrink so long text wraps */
+    overflow-wrap: anywhere;   /* break long unbroken tokens (e.g. URLs, error strings) */
+    word-break: break-word;
+    padding: var(--ueca-space-default) 0;
+}
+
+.ueca-alert-action {
+    display: flex;
+    align-items: flex-start;
+    padding: var(--ueca-space-tiny) 0 0 var(--ueca-space-small);
+    margin-left: auto;
+    margin-right: -8px;
+}
+
+/* Standard variant — the status ramp from themes.css. The `-ink` stop rather than the raw status
+   colour: the raw colour on its own tint is unreadable in light themes. */
+.ueca-alert-standard.ueca-alert-success {
+    background-color: var(--ueca-success-bg);
+    color: var(--ueca-success-ink);
+}
+
+.ueca-alert-standard.ueca-alert-info {
+    background-color: var(--ueca-info-bg);
+    color: var(--ueca-info-ink);
+}
+
+.ueca-alert-standard.ueca-alert-warning {
+    background-color: var(--ueca-warning-bg);
+    color: var(--ueca-warning-ink);
+}
+
+.ueca-alert-standard.ueca-alert-error {
+    background-color: var(--ueca-error-bg);
+    color: var(--ueca-error-ink);
+}
+
+/* Filled variant */
+.ueca-alert-filled.ueca-alert-success {
+    background-color: var(--ueca-success);
+    color: var(--ueca-ink-on-accent);
+}
+
+.ueca-alert-filled.ueca-alert-info {
+    background-color: var(--ueca-info);
+    color: var(--ueca-ink-on-accent);
+}
+
+.ueca-alert-filled.ueca-alert-warning {
+    background-color: var(--ueca-warning);
+    color: var(--ueca-ink-on-accent);
+}
+
+.ueca-alert-filled.ueca-alert-error {
+    background-color: var(--ueca-error);
+    color: var(--ueca-ink-on-accent);
+}
+
+/* Outlined variant */
+.ueca-alert-outlined {
+    border: var(--ueca-hairline) solid;
+    background-color: transparent;
+}
+
+.ueca-alert-outlined.ueca-alert-success {
+    border-color: var(--ueca-success-border);
+    color: var(--ueca-success-ink);
+}
+
+.ueca-alert-outlined.ueca-alert-info {
+    border-color: var(--ueca-info-border);
+    color: var(--ueca-info-ink);
+}
+
+.ueca-alert-outlined.ueca-alert-warning {
+    border-color: var(--ueca-warning-border);
+    color: var(--ueca-warning-ink);
+}
+
+.ueca-alert-outlined.ueca-alert-error {
+    border-color: var(--ueca-error-border);
+    color: var(--ueca-error-ink);
+}

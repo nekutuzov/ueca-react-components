@@ -1,0 +1,136 @@
+{
+    "name": "ueca-react-components",
+    "version": "3.2.0",
+    "description": "Standard components and services for UECA-React applications: controls, dialogs, alerts, tooltips, routing and light/dark theming in plain HTML/CSS",
+    "author": "Aleksey Suvorov <cranesoft@protonmail.com>",
+    "license": "ISC",
+    "keywords": [
+        "ueca",
+        "ueca-react",
+        "react",
+        "components",
+        "ui",
+        "theming",
+        "typescript",
+        "mobx"
+    ],
+    "homepage": "https://nekutuzov.github.io/ueca-react-components/",
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/nekutuzov/ueca-react-components.git"
+    },
+    "bugs": {
+        "url": "https://github.com/nekutuzov/ueca-react-components/issues"
+    },
+    "type": "module",
+    "sideEffects": [
+        "**/*.css"
+    ],
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "import": "./dist/index.js"
+        },
+        "./testing": {
+            "types": "./dist/testing/index.d.ts",
+            "import": "./dist/testing/index.js"
+        },
+        "./markdown": {
+            "types": "./dist/markdown/index.d.ts",
+            "import": "./dist/markdown/index.js"
+        },
+        "./charts": {
+            "types": "./dist/charts/index.d.ts",
+            "import": "./dist/charts/index.js"
+        },
+        "./code": {
+            "types": "./dist/code/index.d.ts",
+            "import": "./dist/code/index.js"
+        },
+        "./theme-restore": {
+            "types": "./dist/services/appThemeManager/themeRestoreScript.d.ts",
+            "import": "./dist/services/appThemeManager/themeRestoreScript.js"
+        },
+        "./styles.css": "./dist/styles/index.css",
+        "./markdown.css": "./dist/styles/markdown.css",
+        "./styles/*": "./dist/styles/*",
+        "./package.json": "./package.json"
+    },
+    "files": [
+        "dist",
+        "src",
+        "README.md",
+        "CHANGELOG.md",
+        "LICENSE"
+    ],
+    "scripts": {
+        "build": "tsc -b && vite build",
+        "lint": "eslint .",
+        "test": "vitest run",
+        "test:watch": "vitest",
+        "coverage": "vitest run --coverage",
+        "smoke": "node scripts/pack-smoke.mjs",
+        "assemble": "node scripts/assemble-release.mjs",
+        "deploy:showcase": "node scripts/deploy-showcase.mjs",
+        "showcase": "npm run build && vite build --config showcase/vite.config.ts",
+        "showcase:dev": "vite --config showcase/vite.config.ts --mode source",
+        "prepack": "npm run build"
+    },
+    "peerDependencies": {
+        "@testing-library/react": "^16.0.0",
+        "@uiw/react-markdown-preview": "^5.2.0",
+        "plotly.js-cartesian-dist-min": "^3.0.0 || ^4.0.0",
+        "react": "^19.0.0",
+        "react-dom": "^19.0.0",
+        "refractor": "^5.0.0",
+        "ueca-react": "^3.2.1",
+        "vitest": "^4.0.0"
+    },
+    "peerDependenciesMeta": {
+        "@testing-library/react": {
+            "optional": true
+        },
+        "@uiw/react-markdown-preview": {
+            "optional": true
+        },
+        "plotly.js-cartesian-dist-min": {
+            "optional": true
+        },
+        "refractor": {
+            "optional": true
+        },
+        "vitest": {
+            "optional": true
+        }
+    },
+    "devDependencies": {
+        "@eslint/js": "^9.39.4",
+        "@testing-library/dom": "^10.4.1",
+        "@testing-library/jest-dom": "^7.0.1",
+        "@testing-library/react": "^16.3.3",
+        "@testing-library/user-event": "^14.6.7",
+        "@types/node": "^22.15.18",
+        "@types/react": "^19.2.15",
+        "@types/react-dom": "^19.2.3",
+        "@uiw/react-markdown-preview": "^5.2.1",
+        "@vitejs/plugin-react": "^4.7.0",
+        "@vitest/coverage-v8": "^4.1.11",
+        "eslint": "^9.39.4",
+        "eslint-plugin-react-hooks": "^5.2.0",
+        "gh-pages": "^6.3.0",
+        "globals": "^16.5.0",
+        "jsdom": "^29.1.1",
+        "mobx": "^6.15.4",
+        "mobx-react": "^9.2.2",
+        "plotly.js-cartesian-dist-min": "^4.3.1",
+        "react": "^19.2.6",
+        "react-dom": "^19.2.6",
+        "refractor": "^5.0.0",
+        "typescript": "~5.8.3",
+        "typescript-eslint": "^8.60.0",
+        "ueca-react": "^3.2.1",
+        "vite": "^7.3.6",
+        "vite-plugin-dts": "^4.5.4",
+        "vitest": "^4.1.11"
+    }
+}

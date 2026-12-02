@@ -1,0 +1,201 @@
+/* TimeSeriesChart. Colour comes from the chart tokens in themes.css (--ueca-chart-*). The plot is an SVG
+   stretched to its box; its markers are HTML positioned in percent on top of it, and its words sit
+   around it — axis labels beside and below, the legend under the time axis. */
+
+.ueca-tschart {
+    /* The value-axis column, shared by the labels and the time axis that has to clear them. */
+    --ueca-tschart-y-axis-w: 44px;
+    position: relative;
+    width: 100%;
+    min-width: 0;
+    font-family: var(--ueca-font-ui);
+}
+
+.ueca-tschart-body {
+    position: relative;
+    display: flex;
+}
+
+/* plotHeight="fill": the plot takes what the container leaves after the time axis, down to a floor
+   that keeps a line readable. */
+.ueca-tschart-fill {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.ueca-tschart-fill .ueca-tschart-body {
+    flex: 1;
+    min-height: 120px;
+}
+
+.ueca-tschart-y-axis {
+    position: relative;
+    flex: none;
+    width: var(--ueca-tschart-y-axis-w);
+}
+
+.ueca-tschart-y-label {
+    position: absolute;
+    right: var(--ueca-space-default);
+    transform: translateY(-50%);
+    font-size: var(--ueca-text-xs);
+    line-height: 1;
+    color: var(--ueca-chart-axis-ink);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.ueca-tschart-plot {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    cursor: crosshair;
+}
+
+.ueca-tschart-plot:focus-visible {
+    outline: var(--ueca-stroke-emphasis) solid var(--ueca-focus-ring);
+    outline-offset: 2px;
+    border-radius: var(--ueca-radius-xs);
+}
+
+.ueca-tschart-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.ueca-tschart-area {
+    fill: var(--ueca-chart-area);
+    stroke: none;
+}
+
+.ueca-tschart-line {
+    fill: none;
+    stroke: var(--ueca-chart-line);
+    stroke-width: var(--ueca-stroke-emphasis);
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+
+.ueca-tschart-grid,
+.ueca-tschart-threshold {
+    position: absolute;
+    left: 0;
+    right: 0;
+    pointer-events: none;
+}
+
+.ueca-tschart-grid {
+    border-top: var(--ueca-hairline) solid var(--ueca-chart-grid);
+}
+
+/* Dashed on purpose: a threshold is a reference, not a grid line — and it always carries a label or
+   a legend line, since the warning colour alone measures about 2:1 on a light surface. */
+.ueca-tschart-threshold {
+    border-top: var(--ueca-hairline) dashed var(--ueca-chart-threshold);
+}
+
+/* The stretch since the feed stopped: shaded, and named in the legend, so an absence is not read as
+   a zero. */
+.ueca-tschart-gap {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: var(--ueca-chart-gap);
+    border-left: var(--ueca-hairline) solid var(--ueca-chart-grid);
+    pointer-events: none;
+}
+
+/* The legend under the plot. Text never sits ON the plot: Chrome painted the series over any text
+   laid there, even text on an opaque halo placed after the SVG. */
+.ueca-tschart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ueca-space-tiny) var(--ueca-space-small);
+    padding-top: var(--ueca-space-tiny);
+    font-size: var(--ueca-text-xs);
+    line-height: var(--ueca-leading-snug);
+    color: var(--ueca-chart-axis-ink);
+}
+
+.ueca-tschart-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ueca-space-tiny);
+    white-space: nowrap;
+}
+
+.ueca-tschart-legend-threshold {
+    width: var(--ueca-space-small);
+    border-top: var(--ueca-hairline) dashed var(--ueca-chart-threshold);
+}
+
+.ueca-tschart-legend-gap {
+    width: var(--ueca-space-default);
+    height: var(--ueca-space-default);
+    border-radius: var(--ueca-radius-xs);
+    background-color: var(--ueca-chart-gap);
+    border: var(--ueca-hairline) solid var(--ueca-chart-grid);
+}
+
+/* The ring in the surface colour keeps a marker legible where it sits on the line. 8px is the
+   marker size the chart spec sets, used by these two markers only. */
+.ueca-tschart-dot {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border-radius: var(--ueca-radius-circle);
+    background-color: var(--ueca-chart-line);
+    box-shadow: 0 0 0 var(--ueca-stroke-emphasis) var(--ueca-surface);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+
+.ueca-tschart-crosshair {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-left: var(--ueca-hairline) solid var(--ueca-chart-crosshair);
+    pointer-events: none;
+}
+
+/* The band the time labels sit in, under the plot. */
+.ueca-tschart-time-axis {
+    position: relative;
+    height: 20px;
+}
+
+.ueca-tschart-offset {
+    margin-left: var(--ueca-tschart-y-axis-w);
+}
+
+.ueca-tschart-time-label {
+    position: absolute;
+    top: var(--ueca-space-tiny);
+    transform: translateX(-50%);
+    font-size: var(--ueca-text-xs);
+    line-height: 1;
+    color: var(--ueca-chart-axis-ink);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* The hover readout, inside the app tooltip — so it takes that bubble's ink rather than a token. */
+.ueca-tschart-readout {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.ueca-tschart-readout-time {
+    font-size: var(--ueca-text-sm);
+    opacity: 0.8;
+}
+
+.ueca-tschart-readout-value {
+    font-weight: var(--ueca-weight-semibold);
+}

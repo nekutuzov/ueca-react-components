@@ -1,0 +1,31 @@
+/* Panel — card chrome (border/bg/blur) + close button + title label.
+   Positioning, show/hide, and inner layout are the caller's (via className + content). */
+
+.ueca-panel {
+    position: relative;
+    background: var(--ueca-glass);
+    border: var(--ueca-hairline) solid var(--ueca-border);
+    border-radius: var(--ueca-radius-xl);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    font-family: var(--ueca-font-mono);
+}
+
+/* close (×) — top-right; the IconButton inside provides the glyph + hover */
+.ueca-panel-close {
+    position: absolute;
+    top: 7px;
+    right: 8px;
+    pointer-events: auto;
+    z-index: var(--ueca-z-hud);
+}
+
+/* title label — type comes from .ueca-label (applied alongside in the TSX). The
+   font-family override stays: .ueca-panel above sets the mono face on the whole
+   panel, and the title is the UI face. */
+.ueca-panel-title {
+    color: var(--ueca-accent-dim);
+    font-family: var(--ueca-font-ui);
+    margin-bottom: 9px;
+    padding-right: 24px; /* clear the close button */
+}

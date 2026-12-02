@@ -1,0 +1,40 @@
+/* AlertDialog — the two things the message box owns that the plain Dialog does not: how big the
+   severity glyph is, and whether the heading follows that glyph's colour. Both default to the look
+   the app was designed with, so only a theme that sets the token changes anything. */
+
+/* A theme's glyph may be off the icon ladder (30px, say) — hence a length, not a rung.
+   `display: block` is load-bearing: an inline SVG sits on the text baseline and reserves descender
+   space under itself, which made the heading row ~5px taller than the glyph it contains. */
+.ueca-alert-dialog-icon svg {
+    display: block;
+    width: var(--ueca-dialog-icon-size, var(--ueca-icon-xl));
+    height: var(--ueca-dialog-icon-size, var(--ueca-icon-xl));
+}
+
+/* The details panel's payload is a message plus a call stack: monospace, never re-wrapped, and
+   scrolling sideways rather than folding. It shares the dialog's message type, since it IS that
+   message with the stack appended. A <pre> inherits no family, so it would fall back to the
+   browser's default mono; this uses the app's own face instead. */
+.ueca-alert-dialog-details {
+    margin: 0;
+    font-family: var(--ueca-font-mono);
+    font-size: var(--ueca-dialog-content-font, inherit);
+    line-height: var(--ueca-dialog-content-leading, var(--ueca-leading-normal));
+    white-space: pre;
+    overflow-x: auto;
+}
+
+/* --ueca-alert-severity is published by the title view as a custom property. A theme that pins
+   --ueca-alert-title-ink overrules it and the icon carries the severity alone: red triangle, but a
+   heading in the same ink as every other heading. */
+.ueca-alert-dialog-title {
+    color: var(--ueca-alert-title-ink, var(--ueca-alert-severity, inherit));
+}
+
+/* The details panel's heading is a SEPARATE rule, not the dialog's: a theme may tint this one and
+   not the other. The panel has no glyph — the dialog behind it already showed one — so its colour
+   is the only thing naming the severity, whereas in the dialog the glyph does that job and the
+   heading stays body ink. */
+.ueca-alert-details-title {
+    color: var(--ueca-alert-details-title-ink, var(--ueca-alert-severity, inherit));
+}

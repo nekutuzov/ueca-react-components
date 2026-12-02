@@ -1,0 +1,33 @@
+.ueca-breadcrumbs {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--ueca-space-default);
+    padding: var(--ueca-space-default) 0;
+    list-style: none;
+    margin: 0;
+    font-size: var(--ueca-breadcrumb-font, inherit);
+}
+
+/* Theme hooks (e.g. trail size, CURRENT crumb in full ink rather than the disabled wash,
+   crumb icons in the accent). Defaults keep the designed look. */
+.ueca-breadcrumbs .ueca-nav-link-disabled {
+    color: var(--ueca-breadcrumb-current-ink, var(--ueca-disabled-ink));
+}
+
+.ueca-breadcrumbs .ueca-icon {
+    color: var(--ueca-breadcrumb-icon-ink, currentColor);
+}
+
+.ueca-breadcrumbs-separator {
+    display: flex;
+    align-items: center;
+    color: var(--ueca-ink-dim);
+    user-select: none;
+}
+
+.ueca-breadcrumbs-separator svg {
+    width: 20px;
+    height: 20px;
+    fill: currentColor;
+}

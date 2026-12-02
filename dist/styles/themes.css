@@ -1,0 +1,260 @@
+/* ============================================================
+   Colour — one block per theme, switched by <html data-theme>.
+
+   The palette is derived from the UECA mark: four interlocking puzzle pieces in
+   blue, amber, green and coral. Blue is the accent (links, active nav, actions),
+   amber the STRUCTURE marker (section numbers, rules, eyebrows), and green/coral
+   the success and error states. Two accents doing two different jobs — amber never
+   lands on anything clickable, which is what keeps the split readable.
+
+   Everything that is not colour — type, spacing, radii, motion, z-index — lives in
+   tokens.css. Component CSS references these tokens and never a hex.
+
+   Base tokens per theme:
+     --ueca-bg             page ground
+     --ueca-surface        sidebar, cards, dialogs
+     --ueca-surface-2      input surface
+     --ueca-surface-code   code block / inline code ground
+     --ueca-ink            primary text
+     --ueca-ink-dim        secondary text
+     --ueca-ink-disabled   disabled text
+     --ueca-ink-on-accent  text on an accent-filled surface
+     --ueca-border         hairlines
+     --ueca-accent         primary accent — action
+     --ueca-accent-strong  brighter accent (hover)
+     --ueca-accent-dim     pressed/dim accent
+     --ueca-marker         structural accent — never interactive
+     --ueca-secondary --ueca-error --ueca-warning --ueca-info --ueca-success
+
+   The theme list (id/label/mode) lives in src/foundation/theme.ts. A custom theme is one more
+   :root[data-theme="<id>"] block setting the base tokens above, plus an entry in that list.
+   ============================================================ */
+
+/* Derived tokens — formulas resolved against whichever theme is active, so
+   component CSS never repeats a color-mix. */
+:root {
+    --ueca-scrim: color-mix(in srgb, black 55%, transparent);
+    --ueca-glass: color-mix(in srgb, var(--ueca-surface) 85%, transparent);
+    --ueca-hover: color-mix(in srgb, var(--ueca-accent) 8%, transparent);
+    --ueca-active: color-mix(in srgb, var(--ueca-accent) 14%, transparent);
+    --ueca-selected: color-mix(in srgb, var(--ueca-accent) 12%, transparent);
+    --ueca-focus: color-mix(in srgb, var(--ueca-accent) 30%, transparent);
+    --ueca-ink-hover: color-mix(in srgb, var(--ueca-ink) 7%, transparent);
+    --ueca-disabled-ink: color-mix(in srgb, var(--ueca-ink) 40%, transparent);
+    --ueca-disabled-line: color-mix(in srgb, var(--ueca-ink) 24%, transparent);
+
+    /* The keyboard focus ring, deliberately the opaque accent and not the 30%
+       --ueca-focus wash: a 30% tint sits near 1.4:1, well under WCAG 2.4.11's 3:1
+       floor for a focus indicator. --ueca-focus stays as it is for selected states,
+       which is a different job. */
+    --ueca-focus-ring: var(--ueca-accent);
+
+    /* Status ramps — four stops per intent so an alert, chip or invalid field
+       never improvises its own tint. --*-ink mixes toward an explicit extreme
+       chosen by the theme's own color-scheme; mixing toward --ueca-ink instead
+       assumes --ueca-ink is near-black, which is false in half of all themes.
+       (light-dark() needs Chrome 123+/Firefox 120+/Safari 17.5+.) */
+    --ueca-status-ink-anchor: light-dark(#000000, #ffffff);
+
+    --ueca-success-bg: color-mix(in srgb, var(--ueca-success) 13%, var(--ueca-surface));
+    --ueca-success-hover: color-mix(in srgb, var(--ueca-success) 21%, var(--ueca-surface));
+    --ueca-success-border: color-mix(in srgb, var(--ueca-success) 40%, var(--ueca-surface));
+    --ueca-success-ink: color-mix(in srgb, var(--ueca-success) 45%, var(--ueca-status-ink-anchor));
+
+    --ueca-info-bg: color-mix(in srgb, var(--ueca-info) 13%, var(--ueca-surface));
+    --ueca-info-hover: color-mix(in srgb, var(--ueca-info) 21%, var(--ueca-surface));
+    --ueca-info-border: color-mix(in srgb, var(--ueca-info) 40%, var(--ueca-surface));
+    --ueca-info-ink: color-mix(in srgb, var(--ueca-info) 45%, var(--ueca-status-ink-anchor));
+
+    --ueca-warning-bg: color-mix(in srgb, var(--ueca-warning) 13%, var(--ueca-surface));
+    --ueca-warning-hover: color-mix(in srgb, var(--ueca-warning) 21%, var(--ueca-surface));
+    --ueca-warning-border: color-mix(in srgb, var(--ueca-warning) 40%, var(--ueca-surface));
+    --ueca-warning-ink: color-mix(in srgb, var(--ueca-warning) 45%, var(--ueca-status-ink-anchor));
+
+    --ueca-error-bg: color-mix(in srgb, var(--ueca-error) 13%, var(--ueca-surface));
+    --ueca-error-hover: color-mix(in srgb, var(--ueca-error) 21%, var(--ueca-surface));
+    --ueca-error-border: color-mix(in srgb, var(--ueca-error) 40%, var(--ueca-surface));
+    --ueca-error-ink: color-mix(in srgb, var(--ueca-error) 45%, var(--ueca-status-ink-anchor));
+
+    /* "primary" rides the theme accent rather than a status colour. */
+    --ueca-primary-bg: color-mix(in srgb, var(--ueca-accent) 13%, var(--ueca-surface));
+    --ueca-primary-hover: color-mix(in srgb, var(--ueca-accent) 21%, var(--ueca-surface));
+    --ueca-primary-border: color-mix(in srgb, var(--ueca-accent) 40%, var(--ueca-surface));
+    --ueca-primary-ink: color-mix(in srgb, var(--ueca-accent) 45%, var(--ueca-status-ink-anchor));
+
+    /* Control voice — the type every field, label and button speaks. The components' built-in
+       default is a tracked micro-caps readout (11px mono values, uppercase labels and buttons);
+       this app reads as documentation, so its controls take the docs site's plain sentence-case
+       UI type instead: labels one step below the value, buttons in the weight of the site's CTAs.
+       The same in both themes, so it is set once here rather than per theme block. */
+    --ueca-label-size: var(--ueca-text-sm);
+    --ueca-label-weight: var(--ueca-weight-medium);
+    --ueca-label-tracking: normal;
+    --ueca-label-transform: none;
+    --ueca-label-leading: var(--ueca-leading-snug);
+    --ueca-label-ink: var(--ueca-ink);
+
+    --ueca-input-font: var(--ueca-font-ui);
+    --ueca-input-size: var(--ueca-text-md);
+    /* A select sized to its padding came out 35px beside a 40px text field; pinning both to the
+       control ladder puts every field in a form on one rung. */
+    --ueca-input-height: var(--ueca-control-h-md);
+    /* Hover and focus on a field answer in the action colour, and focus adds a soft glow in it —
+       the one way the input family (TextField, NumberField, Select, SearchField, the table's filter
+       row) says "the keyboard is here". Undefined, a focused field changed only its 1px border. The
+       glow's geometry is mirrored by the error state in textField.css and select.css. */
+    --ueca-input-line-active: var(--ueca-accent);
+    --ueca-input-focus-shadow: 0 1px 4px color-mix(in srgb, var(--ueca-accent) 35%, transparent);
+    --ueca-select-size: var(--ueca-text-md);
+    --ueca-select-weight: var(--ueca-weight-regular);
+    --ueca-control-label-font: var(--ueca-text-md);
+
+    --ueca-btn-case: none;
+    --ueca-btn-tracking: normal;
+    --ueca-btn-weight: var(--ueca-weight-medium);
+    --ueca-btn-radius: var(--ueca-radius-md);
+    --ueca-btn-font-xs: var(--ueca-text-xs);
+    --ueca-btn-font-sm: var(--ueca-text-sm);
+    --ueca-btn-font-md: var(--ueca-text-md);
+    --ueca-btn-font-lg: var(--ueca-text-base);
+
+    --ueca-tab-case: none;
+    --ueca-tab-tracking: normal;
+
+    --ueca-table-header-font: var(--ueca-text-sm);
+    --ueca-table-header-weight: var(--ueca-weight-semibold);
+    --ueca-table-header-tracking: normal;
+    --ueca-table-header-case: none;
+
+    /* Charts. Data ink is --ueca-info rather than the accent, so a series never reads as a selection
+       in a theme whose accent marks state. A threshold wears the warning colour, faint on a light
+       surface, so a chart always labels it rather than leaving it to colour. */
+    --ueca-chart-line: var(--ueca-info);
+    --ueca-chart-area: color-mix(in srgb, var(--ueca-chart-line) 12%, transparent);
+    --ueca-chart-grid: color-mix(in srgb, var(--ueca-border) 70%, transparent);
+    --ueca-chart-axis-ink: var(--ueca-ink-dim);
+    --ueca-chart-threshold: var(--ueca-warning);
+    --ueca-chart-crosshair: var(--ueca-ink-dim);
+    --ueca-chart-gap: color-mix(in srgb, var(--ueca-ink-disabled) 14%, transparent);
+
+    /* Tooltip. The one surface that deliberately reads DIFFERENTLY per theme,
+       because its job is to sit visibly above the page and the way to do that is
+       not the same in both: light gets an inverted ink chip (a --ueca-surface bubble on
+       a --ueca-surface sidebar is invisible), dark a raised, bordered plane (an
+       inverted near-white chip on a dark page glares). Set per theme below. */
+}
+
+/* ---- Light: the default, and the fallback before <html> is stamped ---- */
+:root,
+:root[data-theme="ueca-light"] {
+    color-scheme: light;
+
+    --ueca-bg: #f7f8fa;
+    --ueca-surface: #ffffff;
+    --ueca-surface-2: #ffffff;
+    --ueca-surface-code: #f4f6f9;
+
+    --ueca-ink: #131a24;
+    --ueca-ink-dim: #5d6b7e;
+    --ueca-ink-disabled: #9aa7b5;
+    --ueca-ink-on-accent: #ffffff;
+
+    --ueca-border: #e2e6ec;
+
+    --ueca-accent: #1c5c8c;
+    --ueca-accent-strong: #2e7cb8;
+    --ueca-accent-dim: #144463;
+
+    /* Darker than the logo's amber: the marker is used as TEXT (section numbers,
+       eyebrows), and the brighter #c4881b measures 3.05:1 on white — fine for a
+       rule or a dot, short of the 4.5:1 that text needs. This reads 5.04:1 on
+       --ueca-surface, 4.74:1 on --ueca-bg. */
+    --ueca-marker: #96650f;
+
+    --ueca-secondary: #3e7d63;
+    --ueca-error: #c4603f;
+    --ueca-warning: #b0781a;
+    --ueca-info: #1c5c8c;
+    --ueca-success: #4e9e74;
+
+    /* A data URI cannot read a custom property, so the chevron's fill is --ueca-ink-dim baked in. */
+    --ueca-select-arrow: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%235d6b7e'%3e%3cpath d='M7 10l5 5 5-5z'/%3e%3c/svg%3e");
+
+    /* Inverted: an ink chip reads unambiguously above a pale page, and needs no edge. */
+    --ueca-tooltip-bg: var(--ueca-ink);
+    --ueca-tooltip-ink: var(--ueca-bg);
+    --ueca-tooltip-dim: color-mix(in srgb, var(--ueca-bg) 62%, var(--ueca-ink));
+    --ueca-tooltip-edge: transparent;
+    --ueca-tooltip-rule: color-mix(in srgb, var(--ueca-bg) 22%, transparent);
+}
+
+/* ---- Dark ---- */
+:root[data-theme="ueca-dark"] {
+    color-scheme: dark;
+
+    --ueca-bg: #0e141a;
+    --ueca-surface: #151e27;
+    --ueca-surface-2: #1b2530;
+    --ueca-surface-code: #111a22;
+
+    --ueca-ink: #dde5ec;
+    --ueca-ink-dim: #93a3b4;
+    --ueca-ink-disabled: #61717f;
+    --ueca-ink-on-accent: #08121a;
+
+    --ueca-border: #25313d;
+
+    --ueca-accent: #5aa9dc;
+    --ueca-accent-strong: #7dc0ea;
+    --ueca-accent-dim: #3d89bb;
+
+    --ueca-marker: #e8b33c;
+
+    --ueca-secondary: #74bf95;
+    --ueca-error: #f2856a;
+    --ueca-warning: #e8b33c;
+    --ueca-info: #5aa9dc;
+    --ueca-success: #74bf95;
+
+    --ueca-select-arrow: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2393a3b4'%3e%3cpath d='M7 10l5 5 5-5z'/%3e%3c/svg%3e");
+
+    /* A drop shadow is nearly invisible on a dark ground, so raised surfaces
+       lean on the hairline ring instead. */
+    --ueca-shadow-1: 0 1px 2px rgb(0 0 0 / 0.4);
+    --ueca-shadow-2: 0 4px 12px rgb(0 0 0 / 0.45);
+    --ueca-shadow-3: 0 12px 32px rgb(0 0 0 / 0.5);
+
+    /* Raised rather than inverted, and it keeps its edge — that hairline is what
+       separates it from the page, since a shadow barely registers on this ground. */
+    --ueca-tooltip-bg: var(--ueca-surface-2);
+    --ueca-tooltip-ink: var(--ueca-ink);
+    --ueca-tooltip-dim: var(--ueca-ink-dim);
+    --ueca-tooltip-edge: var(--ueca-border);
+    --ueca-tooltip-rule: var(--ueca-border);
+}
+
+/* ---- Code colours: CodeBlock and the markdown article ----
+   Built from the four logo hues rather than a stock Prism theme, so code reads as part of the same
+   palette: coral keywords, green strings, amber numbers and constants, blue functions and types.
+   Every dark theme takes the dark palette by its mode, not only ueca-dark: an app's dark theme that
+   sets none of its own would otherwise highlight in the light one on a dark ground. A theme with code
+   colours of its own sets them in its block, after styles.css. */
+:root,
+:root[data-theme="ueca-light"] {
+    --ueca-code-keyword: #b4552f;
+    --ueca-code-string: #3e7d63;
+    --ueca-code-number: #96650f;
+    --ueca-code-function: #1c5c8c;
+    --ueca-code-tag: #1c5c8c;
+    --ueca-code-attr: #7a4a86;
+}
+
+:root[data-theme="ueca-dark"],
+:root[data-color-mode="dark"] {
+    --ueca-code-keyword: #f2856a;
+    --ueca-code-string: #74bf95;
+    --ueca-code-number: #e8b33c;
+    --ueca-code-function: #5aa9dc;
+    --ueca-code-tag: #5aa9dc;
+    --ueca-code-attr: #c39ad6;
+}

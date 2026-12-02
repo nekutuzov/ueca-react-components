@@ -1,0 +1,289 @@
+/* Select — the app-wide select style.
+   Per-instance accent overridable via the --ueca-select-color CSS var (set from the `color` prop). */
+
+.ueca-select {
+    /* theme tokens (see src/themes.css) */
+    --ueca-sel-bg: var(--ueca-surface-2);
+    --ueca-sel-line: var(--ueca-input-line, var(--ueca-border));
+    --ueca-sel-ink: var(--ueca-ink);
+    --ueca-sel-muted: var(--ueca-ink-disabled);
+    --ueca-sel-accent: var(--ueca-select-color, var(--ueca-accent));
+    --ueca-sel-accent-dim: var(--ueca-accent-dim);
+    /* Shared with TextField/SearchField so the whole input family answers in one accent — a select
+       wears the same hover/focus outline as a text input. */
+    --ueca-sel-line-active: var(--ueca-input-line-active, var(--ueca-sel-accent-dim));
+    --ueca-sel-error: var(--ueca-error);
+
+    display: flex;
+    flex-direction: column;
+    gap: var(--ueca-space-tiny);
+    font-family: var(--ueca-font-ui);
+    position: relative;
+}
+
+/* Label — type comes from .ueca-label (applied alongside in the TSX); only colour
+   and spacing are this component's business. */
+/* No margin-bottom: the control's own column gap already puts 4px under the label. */
+.ueca-select-label {
+    color: var(--ueca-label-ink, var(--ueca-sel-accent-dim));
+}
+
+/* Leads the label, so the gap goes after it. */
+.ueca-select-required {
+    color: var(--ueca-sel-error);
+    margin-right: var(--ueca-space-tiny);
+}
+
+/* Select input base. Type, height and radius are token-driven for the same reason TextField's are:
+   a theme sets the voice of every control at once, and can put selects on a smaller rung with plain
+   regular type rather than the template's semibold micro-type. */
+.ueca-select-input {
+    font-family: var(--ueca-input-font, var(--ueca-font-ui));
+    font-size: var(--ueca-select-size, var(--ueca-text-xs));
+    font-weight: var(--ueca-select-weight, var(--ueca-weight-semibold));
+    min-height: var(--ueca-input-height, auto);
+    padding: var(--ueca-select-padding, 7px 8px);
+    border-radius: var(--ueca-input-radius, var(--ueca-radius-md));
+    border: var(--ueca-hairline) solid var(--ueca-sel-line);
+    outline: none;
+    /* NAMED, never `all` — see the note in checkbox.css. */
+    transition: background-color var(--ueca-motion-base) var(--ueca-ease),
+        border-color var(--ueca-motion-base) var(--ueca-ease),
+        color var(--ueca-motion-base) var(--ueca-ease),
+        box-shadow var(--ueca-motion-base) var(--ueca-ease);
+    background-color: var(--ueca-sel-bg);
+    color: var(--ueca-sel-ink);
+    width: 100%;
+    box-sizing: border-box;
+    cursor: pointer;
+    appearance: none;
+    /* The trigger is a <button> now, so it has to be given the left-aligned single line box a
+       <select> came with. */
+    display: flex;
+    align-items: center;
+    text-align: left;
+    line-height: var(--ueca-leading-snug);
+    /* The one literal colour left in this file, and it has to be: a data URI cannot read a custom
+       property, so the fill is baked in and a theme overrides the whole image via --ueca-select-arrow.
+       This is the light reading (4.51:1 on white); themes.css carries the dark one. */
+    background-image: var(--ueca-select-arrow, url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%236f7a66'%3e%3cpath d='M7 10l5 5 5-5z'/%3e%3c/svg%3e"));
+    background-repeat: no-repeat;
+    background-position: right 6px center;
+    background-size: 20px;
+    padding-right: 32px;
+}
+
+/* The trigger's text. Ellipsis rather than wrap: the control is one rung tall and a long option
+   ("UNITED ARAB EMIRATES" in a narrow column) must not grow it. */
+.ueca-select-value {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Carries what <option value="">'s styling used to: nothing is chosen, and that reads as absent
+   rather than as a choice the user made. */
+.ueca-select-value-placeholder {
+    color: var(--ueca-sel-muted);
+    font-style: italic;
+}
+
+.ueca-select-input:hover:not(:disabled) {
+    border-color: var(--ueca-sel-line-active);
+}
+
+.ueca-select-input:focus-visible {
+    border-color: var(--ueca-sel-line-active);
+    box-shadow: var(--ueca-input-focus-shadow, none);
+}
+
+.ueca-select-input:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+    color: var(--ueca-sel-muted);
+}
+
+/* Outlined variant (default) */
+.ueca-select-outlined .ueca-select-input {
+    border: var(--ueca-hairline) solid var(--ueca-sel-line);
+    background-color: var(--ueca-sel-bg);
+}
+
+/* This variant's `border` shorthand resets border-color at the same specificity as the generic
+   hover/focus rules above, so the interactive outline has to be restated at the variant's level. */
+.ueca-select-outlined .ueca-select-input:hover:not(:disabled),
+.ueca-select-outlined .ueca-select-input:focus-visible {
+    border-color: var(--ueca-sel-line-active);
+}
+
+/* Filled variant */
+.ueca-select-filled .ueca-select-input {
+    border: none;
+    border-bottom: var(--ueca-hairline) solid var(--ueca-sel-line);
+    border-radius: var(--ueca-radius-md) var(--ueca-radius-md) 0 0;
+    background-color: var(--ueca-ink-hover);
+}
+
+.ueca-select-filled .ueca-select-input:hover:not(:disabled) {
+    background-color: var(--ueca-hover);
+}
+
+.ueca-select-filled .ueca-select-input:focus-visible {
+    border-bottom-color: var(--ueca-sel-line-active);
+}
+
+/* Standard variant */
+.ueca-select-standard .ueca-select-input {
+    border: none;
+    border-bottom: var(--ueca-hairline) solid var(--ueca-sel-line);
+    border-radius: 0;
+    background-color: transparent;
+}
+
+.ueca-select-standard .ueca-select-input:hover:not(:disabled) {
+    border-bottom-color: var(--ueca-sel-line-active);
+}
+
+.ueca-select-standard .ueca-select-input:focus-visible {
+    border-bottom-color: var(--ueca-sel-line-active);
+}
+
+/* OPEN — the chrome a pointer user gets, and it has to be its own state rather than a focus one.
+   A native <select> matched :focus-visible on a mouse click; a <button> deliberately does not (the
+   measured table in docs/raw/css-practices.md#focus-indicators), so clicking to open would otherwise
+   say nothing. "Open" is the more accurate claim anyway: the ring still means "the keyboard is
+   here". Placed after the variants so it beats their border shorthands on source order, and before
+   the error rules so an invalid select keeps its own colour. */
+.ueca-select-open .ueca-select-input {
+    border-color: var(--ueca-sel-line-active);
+    border-bottom-color: var(--ueca-sel-line-active);
+    box-shadow: var(--ueca-input-focus-shadow, none);
+}
+
+/* Error state */
+.ueca-select-error .ueca-select-input,
+.ueca-select-error .ueca-select-input:hover:not(:disabled),
+.ueca-select-error .ueca-select-input:focus-visible,
+.ueca-select-error.ueca-select-filled .ueca-select-input,
+.ueca-select-error.ueca-select-standard .ueca-select-input {
+    border-color: var(--ueca-sel-error);
+    border-bottom-color: var(--ueca-sel-error);
+    box-shadow: none;
+}
+
+/* The group above deletes the focus glow so the error colour keeps the border, which would leave a
+   focused invalid select looking exactly like an unfocused one — precisely where the cue matters
+   most. Restore the glow rather than adding a ring: the input family has ONE way of saying "the
+   keyboard is here", and a second one for the error state makes it the odd control out. Restated
+   rather than tokenised because a box-shadow's colour cannot be swapped without its geometry; the
+   geometry mirrors --ueca-input-focus-shadow deliberately. Same rule as textField.css. */
+.ueca-select-error .ueca-select-input:focus-visible {
+    box-shadow: 0 1px 4px color-mix(in srgb, var(--ueca-sel-error) 30%, transparent);
+}
+
+/* Disabled state */
+.ueca-select-disabled .ueca-select-label {
+    color: var(--ueca-sel-muted);
+}
+
+/* Read-only: the element has to be `disabled` (a native <select> has no readOnly), so the disabled
+   fade above is undone and the control repainted as "fixed, still readable" — a filled ground with
+   the value in full ink. Same treatment as a read-only TextField. */
+.ueca-select-readonly .ueca-select-input:disabled {
+    opacity: 1;
+    color: var(--ueca-sel-ink);
+    background-color: var(--ueca-input-readonly-bg, var(--ueca-bg));
+    cursor: default;
+}
+
+/* Helper text */
+/* The same helper type every input uses — see textField.css. */
+.ueca-select-helper-text {
+    font-family: var(--ueca-font-ui);
+    font-size: var(--ueca-text-sm);
+    line-height: var(--ueca-leading-snug);
+    color: var(--ueca-ink-dim);
+}
+
+.ueca-select-helper-text-error {
+    color: var(--ueca-sel-error);
+}
+
+/* Size variants. Small changes the type only: the padding is the base rule's, so it answers
+   --ueca-select-padding as the medium size does, rather than restating the fallback over a theme's value. */
+.ueca-select-small .ueca-select-input {
+    font-size: var(--ueca-text-xs);
+}
+
+/* ============================================================
+   The listbox.
+
+   This is ours because it cannot be Chrome's: a native <select>'s dropdown is an OS-level window
+   whose border and selection highlight follow the BROWSER's colour scheme, not the page's, so
+   under the dark theme it drew a near-white edge and a light-blue highlight that no page CSS could
+   reach. See the header of select.tsx.
+
+   The rows follow this app's OWN menu language (menuItem.css) rather than imitating an OS widget.
+   ============================================================ */
+
+/* A panel for the list, not a card: the rows own the padding, and the list sizes itself (below)
+   rather than taking the popover's own 180–420px range. */
+.ueca-popover.ueca-select-popover {
+    padding: 0;
+    min-width: 0;
+    max-width: none;
+    overflow: hidden;
+}
+
+.ueca-select-listbox {
+    /* The width a native dropdown takes: never narrower than the trigger (a min-width set inline at
+       open, which beats this cap when the trigger is the wider of the two), and otherwise as wide as
+       the longest option, up to the popover's usual 420px or the viewport less the overlay margins
+       (8px a side) and the popover's border. A cap, not a fixed width, so an app can move it in its
+       own CSS. */
+    max-width: min(420px, calc(100vw - 16px - 2 * var(--ueca-hairline)));
+    /* About nine rows: short lists never scroll, and the 70-country list does not cover the
+       screen. A local measurement, like the auth card's width — not a scale worth a token. */
+    max-height: 288px;
+    overflow-y: auto;
+    padding: var(--ueca-space-tiny) 0;
+    font-family: var(--ueca-font-ui);
+    font-size: var(--ueca-select-size, var(--ueca-text-xs));
+}
+
+.ueca-select-option {
+    display: flex;
+    align-items: center;
+    min-height: var(--ueca-input-height, var(--ueca-control-h-md));
+    padding: var(--ueca-space-default) var(--ueca-space-small);
+    color: var(--ueca-ink);
+    cursor: pointer;
+    /* An option longer than the list's cap wraps onto a second line rather than ending in an
+       ellipsis: it has to be read to be chosen ("Dec 1, 2026, 12:42 PM: Add a sign-in screen…"),
+       and an unbroken run (a path, a URL) breaks too instead of overflowing the panel. */
+    white-space: normal;
+    overflow-wrap: anywhere;
+    /* NAMED, never `all` — see the note in checkbox.css. */
+    transition: background-color var(--ueca-motion-fast) var(--ueca-ease),
+        color var(--ueca-motion-fast) var(--ueca-ease);
+}
+
+/* One highlight, not two: hovering MOVES the active row, so the pointer and the keyboard can never
+   point at different rows and there is nothing to reconcile. This is also why there is no separate
+   :hover rule — it would be a second answer to the same question. */
+.ueca-select-option.ueca-active {
+    background-color: var(--ueca-hover);
+}
+
+/* The chosen row stays legible as chosen while the keyboard is somewhere else. */
+.ueca-select-option.ueca-selected {
+    color: var(--ueca-accent);
+    font-weight: var(--ueca-weight-semibold);
+}
+
+.ueca-select-option.ueca-disabled {
+    color: var(--ueca-ink-disabled);
+    cursor: not-allowed;
+}

@@ -1,0 +1,25 @@
+/* Meter. The fill is the intent's own colour; the track is a light step of it (a wash over the
+   surface), so a warning volume reads as a warning end to end. */
+
+.ueca-meter {
+    --ueca-meter-fill: var(--ueca-chart-line);
+    /* The bar's thickness — geometry, not a step on any scale. */
+    height: 6px;
+    border-radius: var(--ueca-radius-pill);
+    background-color: color-mix(in srgb, var(--ueca-meter-fill) 18%, var(--ueca-surface));
+    overflow: hidden;
+}
+
+.ueca-meter-fill {
+    height: 100%;
+    border-radius: inherit;
+    background-color: var(--ueca-meter-fill);
+    transition: width var(--ueca-motion-base) var(--ueca-ease);
+}
+
+.ueca-meter-success { --ueca-meter-fill: var(--ueca-success); }
+.ueca-meter-info    { --ueca-meter-fill: var(--ueca-chart-line); }
+.ueca-meter-warning { --ueca-meter-fill: var(--ueca-warning); }
+.ueca-meter-error   { --ueca-meter-fill: var(--ueca-error); }
+.ueca-meter-primary { --ueca-meter-fill: var(--ueca-accent); }
+.ueca-meter-none    { --ueca-meter-fill: var(--ueca-ink-disabled); }

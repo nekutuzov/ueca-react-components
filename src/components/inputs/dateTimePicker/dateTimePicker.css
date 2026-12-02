@@ -1,0 +1,470 @@
+/* DateTimePicker. The FIELD is an inner TextField and is styled there — everything below is the
+   toggle inside the field frame and the panel that drops out of it.
+
+   No hex anywhere: the panel reads as part of whichever theme is on, which is the point of showing
+   it beside the other controls. */
+
+.ueca-datetimepicker {
+    display: inline-flex;
+    flex-direction: column;
+    position: relative;
+    min-width: 0;
+}
+
+.ueca-datetimepicker-fullwidth {
+    display: flex;
+    width: 100%;
+}
+
+/* ============================================================
+   The toggle, inside the field frame.
+
+   Deliberately the same shape as TextField's reveal eye: it sits in the same place, in the same
+   frame, and a second kind of adornment button would make the field read as two controls. */
+
+.ueca-dtp-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: none;
+    border: none;
+    outline: none;
+    padding: 0 var(--ueca-space-default) 0 0;
+    cursor: pointer;
+    color: var(--ueca-ink-dim);
+    transition: color var(--ueca-motion-base) var(--ueca-ease);
+}
+
+.ueca-dtp-toggle:hover:not(:disabled),
+.ueca-dtp-toggle:focus-visible {
+    color: var(--ueca-ink);
+}
+
+/* The pair above is colour-only and identical to :hover, so focus would be indistinguishable from
+   a pointer resting on the icon — and this is a tab stop. Inset, because the button sits flush
+   inside the field frame and an outward ring would cross its border. Same rule as the reveal eye. */
+.ueca-dtp-toggle:focus-visible {
+    box-shadow: inset 0 0 0 var(--ueca-stroke-emphasis) var(--ueca-focus-ring);
+    border-radius: var(--ueca-radius-sm);
+}
+
+.ueca-dtp-toggle:disabled {
+    cursor: not-allowed;
+}
+
+/* ============================================================
+   The panel.
+
+   The popover is a frame around it, not a card of its own: the panel owns the padding, and its
+   width comes from the constant the anchor is built from (see _open in dateTimePicker.tsx) rather
+   than from the popover's 180–420px range. */
+
+.ueca-popover.ueca-datetimepicker-popover {
+    padding: 0;
+    min-width: 0;
+    max-width: none;
+    overflow: hidden;
+}
+
+.ueca-dtp-panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ueca-space-default);
+    padding: var(--ueca-space-default);
+    font-family: var(--ueca-font-ui);
+    box-sizing: border-box;
+}
+
+/* ---- Month header ---- */
+
+.ueca-dtp-month {
+    display: flex;
+    align-items: center;
+    gap: var(--ueca-space-tiny);
+}
+
+/* Centred and filling the space between the arrows, so a long month name does not shuffle them
+   sideways from one month to the next. */
+.ueca-dtp-month-label {
+    flex: 1;
+    padding: 2px var(--ueca-space-default);
+    text-align: center;
+    font-size: var(--ueca-text-sm);
+    font-weight: var(--ueca-weight-semibold);
+    color: var(--ueca-ink);
+}
+
+/* The heading is the way UP — to the months of this year, and from there to a page of years.
+   Styled as a quiet button rather than a loud one: it has to read as clickable without competing
+   with the day the user came here to pick. */
+.ueca-dtp-month-label-action {
+    background: none;
+    border: none;
+    border-radius: var(--ueca-radius-sm);
+    outline: none;
+    font-family: inherit;
+    line-height: inherit;
+    cursor: pointer;
+    transition: background-color var(--ueca-motion-fast) var(--ueca-ease),
+        color var(--ueca-motion-fast) var(--ueca-ease);
+}
+
+.ueca-dtp-month-label-action:hover {
+    background-color: var(--ueca-hover);
+    color: var(--ueca-accent);
+}
+
+.ueca-dtp-month-label-action:focus-visible {
+    box-shadow: inset 0 0 0 var(--ueca-stroke-emphasis) var(--ueca-focus-ring);
+}
+
+.ueca-dtp-month-step {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: var(--ueca-control-h-xs);
+    height: var(--ueca-control-h-xs);
+    padding: 0;
+    background: none;
+    border: none;
+    border-radius: var(--ueca-radius-sm);
+    outline: none;
+    color: var(--ueca-ink-dim);
+    cursor: pointer;
+    transition: background-color var(--ueca-motion-fast) var(--ueca-ease),
+        color var(--ueca-motion-fast) var(--ueca-ease);
+}
+
+.ueca-dtp-month-step:hover {
+    background-color: var(--ueca-hover);
+    color: var(--ueca-ink);
+}
+
+/* Not a tab stop today — the month moves with PageUp/PageDown from the text box. Here so that the
+   day one of these becomes reachable it is not reachable-and-invisible, the same reasoning as
+   numberField.css's spin buttons. */
+.ueca-dtp-month-step:focus-visible {
+    box-shadow: inset 0 0 0 var(--ueca-stroke-emphasis) var(--ueca-focus-ring);
+}
+
+/* ---- The three grids ---- */
+
+/* Every level fills the same box, so drilling from days to months to years and back never resizes
+   the panel under the pointer. The height is the day grid's: a weekday row, six weeks, and the gap
+   between all seven — the same reason the month is always drawn as six weeks. */
+/* A fixed height, not a floor: with a floor the choosers' 1fr rows divide it and round, and the
+   panel changed by a couple of pixels between levels. */
+.ueca-dtp-levels {
+    display: grid;
+    height: calc(var(--ueca-control-h-xs) + 6 * var(--ueca-control-h-sm) + 6 * var(--ueca-space-tiny));
+}
+
+/* ---- The month grid ---- */
+
+/* One grid for the whole month: each row is `display: contents`, so its cells become direct grid
+   children and the columns stay aligned — the mechanism Table uses for its rows. */
+/* The column gap is not decoration. Two neighbouring days can each be carrying chrome — the
+   selected fill on one, today's ring on the next — and edge to edge those two boxes touch and read
+   as a single two-cell shape. The gap is what keeps them two days. */
+.ueca-dtp-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: var(--ueca-space-tiny);
+}
+
+.ueca-dtp-week {
+    display: contents;
+}
+
+/* Amber, because the column headings are STRUCTURE and nothing here is clickable — the rule the
+   whole app follows for --ueca-marker. */
+.ueca-dtp-weekday {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: var(--ueca-control-h-xs);
+    font-size: var(--ueca-text-2xs);
+    font-weight: var(--ueca-weight-bold);
+    letter-spacing: var(--ueca-tracking-wide);
+    text-transform: uppercase;
+    color: var(--ueca-marker);
+}
+
+.ueca-dtp-day {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: var(--ueca-control-h-sm);
+    padding: 0;
+    background: none;
+    border: var(--ueca-hairline) solid transparent;
+    border-radius: var(--ueca-radius-md);
+    outline: none;
+    font-family: var(--ueca-font-ui);
+    font-size: var(--ueca-text-xs);
+    font-variant-numeric: tabular-nums;
+    color: var(--ueca-ink);
+    cursor: pointer;
+    /* NAMED, never `all` — see the note in checkbox.css. */
+    transition: background-color var(--ueca-motion-fast) var(--ueca-ease),
+        border-color var(--ueca-motion-fast) var(--ueca-ease),
+        color var(--ueca-motion-fast) var(--ueca-ease);
+}
+
+.ueca-dtp-day:hover:not(:disabled) {
+    background-color: var(--ueca-hover);
+}
+
+/* The neighbouring months' days. Still choosable — clicking one walks the calendar there — but
+   they must not read as part of the month on show. */
+.ueca-dtp-day.ueca-outside {
+    color: var(--ueca-ink-disabled);
+}
+
+/* Today is a RING, not a fill: it has to stay legible under the selected day's own colour, which
+   a second filled state could not do. */
+.ueca-dtp-day.ueca-today {
+    border-color: var(--ueca-marker);
+    font-weight: var(--ueca-weight-semibold);
+}
+
+/* Where the keyboard is, which is NOT the selection — the same distinction Select draws between
+   its active row and its chosen one. Inset, so it reads inside a day that is also selected. */
+.ueca-dtp-day.ueca-focused {
+    box-shadow: inset 0 0 0 var(--ueca-stroke-emphasis) var(--ueca-focus-ring);
+}
+
+/* Last, so the chosen day wins over `today` and `outside`. */
+.ueca-dtp-day.ueca-selected {
+    background-color: var(--ueca-accent);
+    border-color: var(--ueca-accent);
+    color: var(--ueca-ink-on-accent);
+    font-weight: var(--ueca-weight-semibold);
+}
+
+.ueca-dtp-day.ueca-selected:hover:not(:disabled) {
+    background-color: var(--ueca-accent-strong);
+    border-color: var(--ueca-accent-strong);
+}
+
+.ueca-dtp-day:disabled {
+    color: var(--ueca-ink-disabled);
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+/* ---- The month and year choosers ---- */
+
+/* Rows share the level's height rather than sizing to their text, which is what lets four rows of
+   months and three rows of years occupy exactly the box six rows of days do. The column count is
+   set inline, since it is the one thing that differs between the two. */
+.ueca-dtp-choice-grid {
+    display: grid;
+    grid-auto-rows: 1fr;
+    gap: var(--ueca-space-tiny);
+}
+
+.ueca-dtp-choice {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    background: none;
+    border: var(--ueca-hairline) solid transparent;
+    border-radius: var(--ueca-radius-md);
+    outline: none;
+    font-family: var(--ueca-font-ui);
+    font-size: var(--ueca-text-xs);
+    font-variant-numeric: tabular-nums;
+    color: var(--ueca-ink);
+    cursor: pointer;
+    /* NAMED, never `all` — see the note in checkbox.css. */
+    transition: background-color var(--ueca-motion-fast) var(--ueca-ease),
+        border-color var(--ueca-motion-fast) var(--ueca-ease),
+        color var(--ueca-motion-fast) var(--ueca-ease);
+}
+
+.ueca-dtp-choice:hover {
+    background-color: var(--ueca-hover);
+}
+
+/* The same vocabulary the days use, for the same reasons: a ring for the one we are in now, a
+   fill for the one that is chosen, and the fill last so it wins. */
+.ueca-dtp-choice.ueca-today {
+    border-color: var(--ueca-marker);
+    font-weight: var(--ueca-weight-semibold);
+}
+
+.ueca-dtp-choice.ueca-selected {
+    background-color: var(--ueca-accent);
+    border-color: var(--ueca-accent);
+    color: var(--ueca-ink-on-accent);
+    font-weight: var(--ueca-weight-semibold);
+}
+
+.ueca-dtp-choice.ueca-selected:hover {
+    background-color: var(--ueca-accent-strong);
+    border-color: var(--ueca-accent-strong);
+}
+
+/* ---- The time row ---- */
+
+.ueca-dtp-time {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ueca-space-tiny);
+}
+
+/* The rule belongs to the JOIN, so a time-only panel — which has no calendar above it — does not
+   open with a stray line across its top. */
+.ueca-dtp-calendar + .ueca-dtp-time {
+    padding-top: var(--ueca-space-default);
+    border-top: var(--ueca-hairline) solid var(--ueca-border);
+}
+
+.ueca-dtp-segment {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.ueca-dtp-segment-step {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 var(--ueca-space-tiny);
+    background: none;
+    border: none;
+    border-radius: var(--ueca-radius-sm);
+    outline: none;
+    color: var(--ueca-ink-dim);
+    line-height: 1;
+    cursor: pointer;
+    transition: color var(--ueca-motion-fast) var(--ueca-ease);
+}
+
+.ueca-dtp-segment-step:hover:not(:disabled) {
+    color: var(--ueca-ink);
+}
+
+/* tabIndex={-1} in the markup, for the same reason NumberField's spin buttons are: the segment
+   between them takes the arrows. Declared anyway — `outline: none` is always paired with its
+   replacement. */
+.ueca-dtp-segment-step:focus-visible {
+    box-shadow: inset 0 0 0 var(--ueca-stroke-emphasis) var(--ueca-focus-ring);
+}
+
+.ueca-dtp-segment-step:disabled {
+    cursor: not-allowed;
+}
+
+/* Mono and tabular: the two digits must not change width as they count, or the row twitches
+   sideways every time an hour rolls over. */
+.ueca-dtp-segment-value {
+    min-width: 40px;
+    padding: 2px var(--ueca-space-tiny);
+    border-radius: var(--ueca-radius-sm);
+    outline: none;
+    text-align: center;
+    font-family: var(--ueca-font-mono);
+    font-size: var(--ueca-text-md);
+    font-variant-numeric: tabular-nums;
+    color: var(--ueca-ink);
+    cursor: default;
+    user-select: none;
+}
+
+.ueca-dtp-segment-value:focus-visible {
+    background-color: var(--ueca-hover);
+    box-shadow: inset 0 0 0 var(--ueca-stroke-emphasis) var(--ueca-focus-ring);
+}
+
+.ueca-dtp-time-separator {
+    font-family: var(--ueca-font-mono);
+    font-size: var(--ueca-text-md);
+    color: var(--ueca-ink-dim);
+}
+
+/* AM/PM. A choice, not a count, so it is a plain two-state button rather than a fourth spinner —
+   but it sits on the segments' own type and rhythm so the row still reads as one control. */
+.ueca-dtp-meridiem {
+    margin-left: var(--ueca-space-tiny);
+    padding: var(--ueca-space-tiny) var(--ueca-space-default);
+    background: none;
+    border: var(--ueca-hairline) solid var(--ueca-border);
+    border-radius: var(--ueca-radius-sm);
+    outline: none;
+    font-family: var(--ueca-font-mono);
+    font-size: var(--ueca-text-xs);
+    font-weight: var(--ueca-weight-semibold);
+    letter-spacing: var(--ueca-tracking-wide);
+    color: var(--ueca-ink);
+    cursor: pointer;
+    transition: background-color var(--ueca-motion-fast) var(--ueca-ease),
+        border-color var(--ueca-motion-fast) var(--ueca-ease);
+}
+
+.ueca-dtp-meridiem:hover:not(:disabled) {
+    background-color: var(--ueca-hover);
+    border-color: var(--ueca-input-line-active, var(--ueca-accent-dim));
+}
+
+.ueca-dtp-meridiem:focus-visible {
+    box-shadow: inset 0 0 0 var(--ueca-stroke-emphasis) var(--ueca-focus-ring);
+}
+
+.ueca-dtp-meridiem:disabled {
+    color: var(--ueca-ink-disabled);
+    cursor: not-allowed;
+}
+
+/* ---- Footer ---- */
+
+.ueca-dtp-footer {
+    display: flex;
+    align-items: center;
+    gap: var(--ueca-space-default);
+    padding-top: var(--ueca-space-default);
+    border-top: var(--ueca-hairline) solid var(--ueca-border);
+}
+
+.ueca-dtp-action {
+    padding: var(--ueca-space-tiny) var(--ueca-space-default);
+    background: none;
+    border: none;
+    border-radius: var(--ueca-radius-sm);
+    outline: none;
+    font-family: var(--ueca-font-ui);
+    font-size: var(--ueca-text-xs);
+    font-weight: var(--ueca-weight-medium);
+    color: var(--ueca-ink-dim);
+    cursor: pointer;
+    transition: background-color var(--ueca-motion-fast) var(--ueca-ease),
+        color var(--ueca-motion-fast) var(--ueca-ease);
+}
+
+.ueca-dtp-action:hover:not(:disabled) {
+    background-color: var(--ueca-hover);
+    color: var(--ueca-ink);
+}
+
+.ueca-dtp-action:focus-visible {
+    box-shadow: inset 0 0 0 var(--ueca-stroke-emphasis) var(--ueca-focus-ring);
+}
+
+.ueca-dtp-action:disabled {
+    color: var(--ueca-ink-disabled);
+    cursor: not-allowed;
+}
+
+/* Pushed to the right edge whether or not "Clear" is there to sit opposite it. */
+.ueca-dtp-action-accent {
+    margin-left: auto;
+    color: var(--ueca-accent);
+}
+
+.ueca-dtp-action-accent:hover:not(:disabled) {
+    color: var(--ueca-accent-strong);
+}

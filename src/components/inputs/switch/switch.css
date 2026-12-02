@@ -1,0 +1,126 @@
+/* Switch — an on/off toggle. Track and thumb sizes are local to the control (like the checkbox's
+   box); colour, motion, and focus come from tokens. Per-instance accent via --ueca-switch-color. */
+
+/* Block-level flex sized to its content, for the reason spelled out in checkbox.css: an inline
+   control sits on a line box and makes its wrapper taller than itself. */
+.ueca-switch {
+    display: flex;
+    width: fit-content;
+    align-items: center;
+    gap: var(--ueca-space-default);
+    cursor: pointer;
+    user-select: none;
+    position: relative;
+    font-family: var(--ueca-font-ui);
+    font-size: var(--ueca-control-label-font, var(--ueca-text-md));
+    color: var(--ueca-ink);
+}
+
+.ueca-switch-disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+/* `outline: none` is defensive — see the note in checkbox.css. */
+.ueca-switch-input {
+    position: absolute;
+    opacity: 0;
+    cursor: pointer;
+    height: 0;
+    width: 0;
+    outline: none;
+}
+
+.ueca-switch-track {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    width: var(--ueca-switch-track-w, 36px);
+    height: var(--ueca-switch-track-h, 20px);
+    padding: 2px;
+    border-radius: 999px;
+    background-color: var(--ueca-disabled-line);
+    transition: background-color var(--ueca-motion-base) var(--ueca-ease);
+    box-sizing: border-box;
+}
+
+.ueca-switch-thumb {
+    width: var(--ueca-switch-thumb-size, 16px);
+    height: var(--ueca-switch-thumb-size, 16px);
+    border-radius: 50%;
+    background-color: var(--ueca-surface-2);
+    box-shadow: var(--ueca-shadow-1);
+    transition: transform var(--ueca-motion-base) var(--ueca-ease);
+}
+
+.ueca-switch-input:checked + .ueca-switch-track {
+    background-color: var(--ueca-switch-color, var(--ueca-accent));
+}
+
+.ueca-switch-input:checked + .ueca-switch-track .ueca-switch-thumb {
+    transform: translateX(var(--ueca-switch-thumb-travel, 16px));
+}
+
+/* The model the other selection controls were moved TO: :focus-visible, so a pointer click leaves
+   it alone and a Tab lights it. Only the token changed. */
+.ueca-switch-input:focus-visible + .ueca-switch-track {
+    outline: var(--ueca-stroke-emphasis) solid var(--ueca-focus-ring);
+    outline-offset: 2px;
+}
+
+/* Size variants — thumb travel = track width − thumb − 2×padding */
+.ueca-switch-small .ueca-switch-track {
+    width: 28px;
+    height: 16px;
+}
+
+.ueca-switch-small .ueca-switch-thumb {
+    width: 12px;
+    height: 12px;
+}
+
+.ueca-switch-small .ueca-switch-input:checked + .ueca-switch-track .ueca-switch-thumb {
+    transform: translateX(12px);
+}
+
+.ueca-switch-large .ueca-switch-track {
+    width: 44px;
+    height: 24px;
+}
+
+.ueca-switch-large .ueca-switch-thumb {
+    width: 20px;
+    height: 20px;
+}
+
+.ueca-switch-large .ueca-switch-input:checked + .ueca-switch-track .ueca-switch-thumb {
+    transform: translateX(20px);
+}
+
+.ueca-switch-label {
+    font-size: inherit;
+    line-height: var(--ueca-label-leading, var(--ueca-leading-normal));
+}
+
+.ueca-switch-disabled .ueca-switch-label {
+    color: var(--ueca-disabled-ink);
+}
+
+/* Read-only is NOT disabled, the distinction a read-only TextField draws. The thumb takes the read-only
+   ground a field's frame does, while the track keeps its on/off colour and the label its full ink: the
+   value still reads. The focus ring is the editable one, as the control still takes the keyboard. */
+.ueca-switch-readonly,
+.ueca-switch-readonly .ueca-switch-input {
+    cursor: default;
+}
+
+.ueca-switch-readonly .ueca-switch-thumb {
+    background-color: var(--ueca-input-readonly-bg, var(--ueca-bg));
+}
+
+.ueca-switch-helper-text {
+    font-size: var(--ueca-text-sm);
+    line-height: var(--ueca-leading-snug);
+    color: var(--ueca-ink-dim);
+    margin-top: 4px;
+}

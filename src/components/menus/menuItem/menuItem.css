@@ -1,0 +1,73 @@
+/* MenuItem — one menu row. Hover carries the affordance (no roving active-index: rows are real
+   buttons, so pointer and keyboard focus are native), and :focus-visible mirrors it for keyboard
+   users. Ported from the retired singleton menu's row styling. */
+
+.ueca-menuitem {
+    display: flex;
+    align-items: center;
+    gap: var(--ueca-space-default);
+    width: 100%;
+    padding: var(--ueca-space-default) var(--ueca-space-small);
+
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--ueca-ink);
+    font-family: var(--ueca-font-ui);
+    font-size: var(--ueca-text-sm);
+    line-height: var(--ueca-leading-snug);
+    text-align: left;
+    cursor: pointer;
+}
+
+.ueca-menuitem:hover:not(:disabled),
+.ueca-menuitem:focus-visible:not(:disabled) {
+    background-color: var(--ueca-hover);
+    color: var(--ueca-accent);
+}
+
+/* …and something focus does that hover does not, so arrowing down a menu is distinguishable from
+   the pointer sitting on a row. Inset: a menu row is flush to the popover's clipped edge. */
+.ueca-menuitem:focus-visible:not(:disabled) {
+    outline: none;
+    box-shadow: inset 0 0 0 var(--ueca-stroke-emphasis) var(--ueca-focus-ring);
+}
+
+.ueca-menuitem:disabled {
+    color: var(--ueca-ink-disabled);
+    cursor: not-allowed;
+}
+
+.ueca-menuitem.ueca-danger:not(:disabled) {
+    color: var(--ueca-error-ink);
+}
+
+.ueca-menuitem.ueca-danger:hover:not(:disabled),
+.ueca-menuitem.ueca-danger:focus-visible:not(:disabled) {
+    background-color: var(--ueca-error-bg);
+    color: var(--ueca-error-ink);
+}
+
+/* Fixed gutter so labels line up whether or not a row has an icon. */
+.ueca-menuitem-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--ueca-icon-sm);
+    flex: none;
+}
+
+.ueca-menuitem-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ueca-menuitem-shortcut {
+    flex: none;
+    color: var(--ueca-ink-dim);
+    font-family: var(--ueca-font-mono);
+    font-size: var(--ueca-text-2xs);
+}

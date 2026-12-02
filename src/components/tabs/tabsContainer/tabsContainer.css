@@ -1,0 +1,181 @@
+/* A theme can inset the whole tab block top and bottom inside the screen's content area; the
+   template's sits flush. */
+.ueca-tabs-container {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    padding: var(--ueca-tabs-block-pad, 0);
+    box-sizing: border-box;
+}
+
+.ueca-tabs-container.ueca-horizontal {
+    flex-direction: column;
+}
+
+.ueca-tabs-container.ueca-vertical {
+    flex-direction: row;
+}
+
+/* Tabs header */
+.ueca-tabs-header {
+    display: flex;
+    position: relative;
+    border-bottom: var(--ueca-hairline) solid var(--ueca-tab-strip-line, var(--ueca-border));
+    /* No gap by default, beyond the focus bleed the content panel keeps below the rule; a theme can
+       space them further apart. */
+    margin-bottom: var(--ueca-tab-strip-gap, 0);
+}
+
+/* The header carries ueca-tabs-vertical itself, so this is a compound selector. Written as a descendant
+   one (`.ueca-tabs-vertical .ueca-tabs-header`) it asked for an ancestor that does not exist and never
+   matched: a vertical strip kept the horizontal rule under it and had no divider beside the panel. The
+   divider reads the same theme hook as that rule. */
+.ueca-tabs-header.ueca-tabs-vertical {
+    flex-direction: column;
+    border-bottom: none;
+    border-right: var(--ueca-hairline) solid var(--ueca-tab-strip-line, var(--ueca-border));
+}
+
+/* Tabs wrapper (for scrolling) */
+.ueca-tabs-wrapper {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    overflow: hidden;
+}
+
+.ueca-tabs-vertical .ueca-tabs-wrapper {
+    flex-direction: column;
+    align-items: stretch;
+}
+
+/* Tabs scroller */
+.ueca-tabs-scroller {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+    position: relative;
+}
+
+.ueca-tabs-scroller.ueca-scrollable {
+    overflow-x: auto;
+    scroll-behavior: smooth;
+    scrollbar-width: none; /* Firefox */
+    -ms-overflow-style: none; /* IE/Edge */
+}
+
+.ueca-tabs-scroller.ueca-scrollable::-webkit-scrollbar {
+    display: none; /* Chrome/Safari */
+}
+
+.ueca-tabs-vertical .ueca-tabs-scroller {
+    flex-direction: column;
+}
+
+.ueca-tabs-vertical .ueca-tabs-scroller.ueca-scrollable {
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+/* Tabs list */
+/* Tabs that carry their own padding need no gap; a theme with unpadded tabs spaces them here. */
+.ueca-tabs-list {
+    display: flex;
+    gap: var(--ueca-tab-gap, 0);
+    flex-wrap: nowrap;
+    min-width: min-content;
+}
+
+.ueca-tabs-list.ueca-fullWidth {
+    width: 100%;
+    min-width: 100%;
+}
+
+.ueca-tabs-list.ueca-fullWidth .ueca-tab {
+    flex: 1;
+    max-width: none;
+}
+
+.ueca-tabs-list.ueca-centered {
+    justify-content: center;
+    width: 100%;
+    min-width: 100%;
+}
+
+.ueca-tabs-vertical .ueca-tabs-list {
+    flex-direction: column;
+    width: 100%;
+    min-height: min-content;
+}
+
+/* Scroll buttons */
+.ueca-tabs-scroll-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    min-width: 40px;
+    flex-shrink: 0;
+    background: var(--ueca-surface);
+    border: none;
+    cursor: pointer;
+    color: var(--ueca-ink-dim);
+    transition: color var(--ueca-motion-base) var(--ueca-ease);
+}
+
+.ueca-tabs-scroll-button:hover:not(:disabled) {
+    color: var(--ueca-ink);
+}
+
+.ueca-tabs-scroll-button:disabled {
+    opacity: 0.38;
+    cursor: default;
+}
+
+.ueca-tabs-scroll-button svg {
+    width: 24px;
+    height: 24px;
+    fill: currentColor;
+}
+
+.ueca-tabs-vertical .ueca-tabs-scroll-button {
+    width: 100%;
+    height: 40px;
+    min-height: 40px;
+}
+
+/* The content panel scrolls, so it clips — and tab content starts flush against that edge, which
+   cut the focus ring off any control sitting there (measured at that edge: a
+   Switch lost all 4px of its ring on the left and 2.8px of the top). It therefore wears the shared
+   `ueca-focus-bleed` class from theme.css; `flex` and `overflow` come from the Col's own props.
+
+   Except at the top of a horizontal strip, where the bleed would pull the panel up under the strip
+   itself: the scrolled content then showed through the strip's bottom edge, across its rule and the
+   selected tab's underline. The panel is pulled up only as far as a theme's --ueca-tab-strip-gap leaves
+   room for; with no gap, the first row sits the bleed below the rule instead of flush against it. */
+.ueca-tabs-container.ueca-horizontal > .ueca-focus-bleed {
+    margin-top: calc(-1 * min(var(--ueca-focus-bleed), var(--ueca-tab-strip-gap, 0px)));
+}
+
+/* Beside a vertical strip the same happened sideways: content scrolled left slid under the divider, and
+   a control scrolled there covered the selected tab's marker and took the clicks on that edge of the
+   tab. Nothing spaces a vertical strip from its panel, so the panel is not pulled under it at all: its
+   first column sits the bleed to the right of the divider. */
+.ueca-tabs-container.ueca-vertical > .ueca-focus-bleed {
+    margin-left: 0;
+}
+
+/* The panel is in the tab order (the tabs pattern), so it shows focus too. Inside its edge, over the
+   bleed it reserves: the base ring, drawn outside, would run under the strip above it and past the
+   container's sides, where whatever hosts the tabs may clip it. An outline rather than an inset
+   shadow, because content scrolled under the edge would paint over a shadow. */
+.ueca-tabs-container > .ueca-focus-bleed:focus-visible {
+    outline: var(--ueca-stroke-emphasis) solid var(--ueca-focus-ring);
+    outline-offset: calc(-1 * var(--ueca-stroke-emphasis));
+}
+
+/* Same clipping as the tabs themselves, so the same inset ring. */
+.ueca-tabs-scroll-button:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 var(--ueca-stroke-emphasis) var(--ueca-focus-ring);
+}

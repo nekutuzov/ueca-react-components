@@ -1,0 +1,117 @@
+/* IconButton — the app-wide icon-button style (muted icon, accent/ink on hover).
+   Per-instance accent overridable via the --ueca-icon-button-color CSS var (set from the `color` prop). */
+
+.ueca-icon-button {
+    --ueca-icon-btn-muted: var(--ueca-ink-disabled);
+    --ueca-icon-btn-ink: var(--ueca-ink);
+    --ueca-icon-btn-accent: var(--ueca-icon-button-color, var(--ueca-accent));
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: var(--ueca-radius-md);
+    background-color: transparent;
+    color: var(--ueca-icon-button-color, var(--ueca-icon-btn-muted));
+    cursor: pointer;
+    /* NAMED, never `all` — see the note in checkbox.css. */
+    transition: background-color var(--ueca-motion-fast) var(--ueca-ease),
+        border-color var(--ueca-motion-fast) var(--ueca-ease),
+        color var(--ueca-motion-fast) var(--ueca-ease),
+        box-shadow var(--ueca-motion-fast) var(--ueca-ease);
+    outline: none;
+    padding: 0;
+}
+
+/* The replacement for the `outline: none` above. Covers the dialog and drawer close ×, the CRUD
+   toolbar's Add new / Refresh, the screen overflow menu, and a table row's actions — none of which
+   had any focus indicator. The 1px offset (rather than the Button's 2px) keeps the ring off the
+   neighbouring square in the dense toolbar and off the row-action chip's edge. */
+.ueca-icon-button:focus-visible {
+    outline: var(--ueca-stroke-emphasis) solid var(--ueca-focus-ring);
+    outline-offset: 1px;
+}
+
+.ueca-icon-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+}
+
+.ueca-icon-button:hover:not(:disabled) {
+    background-color: var(--ueca-ink-hover);
+    color: var(--ueca-icon-button-color, var(--ueca-icon-btn-ink));
+}
+
+.ueca-icon-button:active:not(:disabled) {
+    background-color: var(--ueca-active);
+    color: var(--ueca-icon-btn-accent);
+}
+
+/* Size variants — the button square comes from the shared control ladder, the glyph from the icon
+   ladder, so both stay in step with Button and with every other icon in the app. */
+.ueca-icon-button-xsmall {
+    width: var(--ueca-control-h-xs);
+    height: var(--ueca-control-h-xs);
+}
+
+.ueca-icon-button-xsmall svg {
+    width: var(--ueca-icon-sm);
+    height: var(--ueca-icon-sm);
+}
+
+.ueca-icon-button-small {
+    width: var(--ueca-control-h-sm);
+    height: var(--ueca-control-h-sm);
+}
+
+.ueca-icon-button-small svg {
+    width: var(--ueca-icon-md);
+    height: var(--ueca-icon-md);
+}
+
+.ueca-icon-button-medium {
+    width: var(--ueca-control-h-md);
+    height: var(--ueca-control-h-md);
+}
+
+.ueca-icon-button-medium svg {
+    width: var(--ueca-icon-xl);
+    height: var(--ueca-icon-xl);
+}
+
+.ueca-icon-button-large {
+    width: var(--ueca-control-h-lg);
+    height: var(--ueca-control-h-lg);
+}
+
+.ueca-icon-button-large svg {
+    width: var(--ueca-icon-2xl);
+    height: var(--ueca-icon-2xl);
+}
+
+/* ---- chromed: icon buttons that sit ON a surface rather than floating in content ---- */
+
+/* The screen toolbar and a table row's action cluster want the same chrome (a theme might make
+   both outlined-primary squares). Applied by an ANCESTOR carrying .ueca-chromed-icon-buttons, so
+   the two contexts share one definition instead of a copy each; the copies had already drifted
+   apart once, and a precedence fix had to be made twice.
+   Every default repeats the bare icon-button look, so only a theme that sets --ueca-chrome-btn-* changes
+   anything. SIZE is deliberately absent: a toolbar button and a row action are different sizes, and
+   each context owns that itself. */
+.ueca-chromed-icon-buttons .ueca-icon-button {
+    border: var(--ueca-chrome-btn-border, none);
+    border-radius: var(--ueca-chrome-btn-radius, var(--ueca-radius-md));
+    background-color: var(--ueca-chrome-btn-bg, transparent);
+    /* The per-instance `color` prop stays ABOVE the theme token, matching the base rule above — a
+       theme supplies the default ink, it does not overrule a button that asked to be red. */
+    color: var(--ueca-icon-button-color, var(--ueca-chrome-btn-ink, var(--ueca-icon-btn-muted)));
+}
+
+/* The border follows the ink by default, so a theme that darkens --ueca-chrome-btn-hover-ink gets the
+   outline darkening with it and needs one token, not two. Harmless where no --ueca-chrome-btn-border is
+   set: the border-style is `none` there, so a colour cannot show. */
+.ueca-chromed-icon-buttons .ueca-icon-button:hover:not(:disabled) {
+    background-color: var(--ueca-chrome-btn-hover-bg, var(--ueca-ink-hover));
+    border-color: var(--ueca-chrome-btn-hover-line, currentColor);
+    color: var(--ueca-icon-button-color, var(--ueca-chrome-btn-hover-ink, var(--ueca-icon-btn-ink)));
+}

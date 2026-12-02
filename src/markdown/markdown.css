@@ -1,0 +1,361 @@
+/* ============================================================
+   ueca-react-components/markdown.css - the markdown article, for MarkdownPreview.
+
+   Shipped apart from styles.css because the markdown entry is optional: an app that renders
+   markdown imports this once, after styles.css. It re-dresses @uiw/react-markdown-preview (GitHub's
+   stylesheet plus Prism token classes); those class names are theirs and keep them. Every colour
+   is a theme token, so both themes come from the same rules.
+   ============================================================ */
+
+/* ============================================================
+   Markdown articles
+   ============================================================ */
+
+.wmde-markdown,
+.wmde-markdown-var {
+    --color-canvas-default: transparent;
+    --color-canvas-subtle: var(--ueca-surface-code);
+    --color-border-default: var(--ueca-border);
+    --color-border-muted: var(--ueca-border);
+    --color-fg-default: var(--ueca-ink);
+    --color-fg-muted: var(--ueca-ink-dim);
+    --color-accent-fg: var(--ueca-accent);
+
+    background: transparent;
+    color: var(--ueca-ink);
+    font-family: var(--ueca-font-body);
+    font-size: var(--ueca-text-base);
+    line-height: var(--ueca-leading-relaxed);
+    /* min-width:0 is what stops a wide code block from forcing the whole flex
+       column wider than the viewport — the cause of the horizontal page
+       scrollbar this replaces. */
+    min-width: 0;
+    max-width: 100%;
+}
+
+/* Prose sits at the reading measure; code, tables and images may use the full
+   column and scroll inside themselves. */
+.wmde-markdown p,
+.wmde-markdown ul,
+.wmde-markdown ol,
+.wmde-markdown blockquote,
+.wmde-markdown h1,
+.wmde-markdown h2,
+.wmde-markdown h3,
+.wmde-markdown h4,
+.wmde-markdown h5,
+.wmde-markdown h6 {
+    max-width: var(--ueca-measure);
+}
+
+/* ---- Headings ---- */
+.wmde-markdown h1,
+.wmde-markdown h2,
+.wmde-markdown h3,
+.wmde-markdown h4,
+.wmde-markdown h5,
+.wmde-markdown h6 {
+    font-family: var(--ueca-font-display);
+    font-weight: var(--ueca-weight-semibold);
+    letter-spacing: var(--ueca-tracking-tight);
+    line-height: var(--ueca-leading-tight);
+    color: var(--ueca-ink);
+    /* Clears the sticky top bar when a TOC link jumps to a heading. */
+    scroll-margin-top: var(--ueca-space-large);
+}
+
+.wmde-markdown h1 {
+    font-size: var(--ueca-text-4xl);
+    margin: 0 0 var(--ueca-space-small);
+    padding-bottom: 0;
+    border-bottom: none;
+}
+
+/* h2 opens a section, so it gets the rule — the same structural device the
+   sidebar ladder and the home hero use. */
+.wmde-markdown h2 {
+    font-size: var(--ueca-text-2xl);
+    margin: var(--ueca-space-huge) 0 var(--ueca-space-small);
+    padding-bottom: var(--ueca-space-default);
+    border-bottom: var(--ueca-hairline) solid var(--ueca-border);
+}
+
+.wmde-markdown h3 {
+    font-size: var(--ueca-text-lg);
+    margin: var(--ueca-space-large) 0 var(--ueca-space-default);
+    border-bottom: none;
+}
+
+.wmde-markdown h4,
+.wmde-markdown h5,
+.wmde-markdown h6 {
+    font-size: var(--ueca-text-md);
+    margin: var(--ueca-space-medium) 0 var(--ueca-space-tiny);
+}
+
+/* The hash anchor rehype-autolink-headings injects — visible on hover only. */
+.wmde-markdown .anchor {
+    color: var(--ueca-ink-disabled);
+}
+
+.wmde-markdown h1:hover .anchor,
+.wmde-markdown h2:hover .anchor,
+.wmde-markdown h3:hover .anchor {
+    color: var(--ueca-accent);
+}
+
+/* ---- Prose ---- */
+.wmde-markdown p {
+    margin: 0 0 var(--ueca-space-small);
+}
+
+.wmde-markdown a {
+    color: var(--ueca-accent);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--ueca-accent) 38%, transparent);
+    text-underline-offset: 3px;
+    transition: color var(--ueca-motion-fast) var(--ueca-ease);
+}
+
+.wmde-markdown a:hover {
+    color: var(--ueca-accent-strong);
+    text-decoration-color: currentColor;
+}
+
+.wmde-markdown strong {
+    font-weight: var(--ueca-weight-semibold);
+    color: var(--ueca-ink);
+}
+
+.wmde-markdown ul,
+.wmde-markdown ol {
+    margin: 0 0 var(--ueca-space-small);
+    padding-left: var(--ueca-space-medium);
+}
+
+.wmde-markdown li {
+    margin-bottom: var(--ueca-space-tiny);
+}
+
+.wmde-markdown li::marker {
+    color: var(--ueca-ink-disabled);
+}
+
+.wmde-markdown hr {
+    height: var(--ueca-hairline);
+    margin: var(--ueca-space-huge) 0;
+    background: var(--ueca-border);
+    border: none;
+}
+
+.wmde-markdown img {
+    max-width: 100%;
+    height: auto;
+    border-radius: var(--ueca-radius-md);
+}
+
+/* ---- Blockquote ---- structural, so it takes the marker rather than the
+   accent. This is the same amber that marks the active chapter. */
+.wmde-markdown blockquote {
+    margin: 0 0 var(--ueca-space-small);
+    padding: var(--ueca-space-default) var(--ueca-space-small);
+    color: var(--ueca-ink);
+    background: color-mix(in srgb, var(--ueca-marker) 7%, transparent);
+    border-left: var(--ueca-stroke-emphasis) solid var(--ueca-marker);
+    border-radius: 0 var(--ueca-radius-sm) var(--ueca-radius-sm) 0;
+}
+
+.wmde-markdown blockquote > :last-child {
+    margin-bottom: 0;
+}
+
+/* ---- Code ---- */
+.wmde-markdown code,
+.wmde-markdown kbd {
+    font-family: var(--ueca-font-mono);
+    font-size: 0.875em;
+}
+
+/* Inline code only — the :not() keeps this off code inside a pre. */
+.wmde-markdown :not(pre) > code {
+    padding: 0.15em 0.4em;
+    color: var(--ueca-ink);
+    background: var(--ueca-surface-code);
+    border: var(--ueca-hairline) solid var(--ueca-border);
+    border-radius: var(--ueca-radius-sm);
+    white-space: break-spaces;
+}
+
+/* The overflow fix: the block scrolls inside its own box instead of widening
+   the page. */
+.wmde-markdown pre {
+    max-width: 100%;
+    overflow-x: auto;
+    margin: 0 0 var(--ueca-space-small);
+    padding: var(--ueca-space-small);
+    background: var(--ueca-surface-code);
+    border: var(--ueca-hairline) solid var(--ueca-border);
+    border-radius: var(--ueca-radius-md);
+    line-height: var(--ueca-leading-normal);
+}
+
+/* width:max-content is what makes the block above actually scroll. Left as a plain block, the
+   code element is only as wide as the pre's content box and the long lines spill out of it
+   without growing scrollWidth - so overflow-x has nothing to scroll and the line is simply
+   clipped. min-width:100% keeps short blocks full width, so line backgrounds still span. */
+.wmde-markdown pre > code {
+    display: block;
+    width: max-content;
+    min-width: 100%;
+    padding: 0;
+    background: transparent;
+    border: none;
+    font-size: var(--ueca-text-sm);
+    color: var(--ueca-ink);
+}
+
+.wmde-markdown pre .copied {
+    color: var(--ueca-ink-dim);
+    background: var(--ueca-surface);
+    border: var(--ueca-hairline) solid var(--ueca-border);
+    border-radius: var(--ueca-radius-sm);
+}
+
+/* ---- Tables ---- scroll rather than stretch, same reason as pre. */
+.wmde-markdown table {
+    display: block;
+    width: max-content;
+    max-width: 100%;
+    overflow-x: auto;
+    margin: 0 0 var(--ueca-space-small);
+    border-collapse: collapse;
+    font-size: var(--ueca-text-md);
+}
+
+.wmde-markdown th,
+.wmde-markdown td {
+    padding: var(--ueca-space-default) var(--ueca-space-small);
+    border: var(--ueca-hairline) solid var(--ueca-border);
+}
+
+.wmde-markdown th {
+    font-family: var(--ueca-font-display);
+    font-weight: var(--ueca-weight-semibold);
+    text-align: left;
+    background: var(--ueca-surface-code);
+}
+
+.wmde-markdown tr {
+    background: transparent;
+    border-top: var(--ueca-hairline) solid var(--ueca-border);
+}
+
+.wmde-markdown tr:nth-child(2n) {
+    background: color-mix(in srgb, var(--ueca-ink) 3%, transparent);
+}
+
+/* ---- GitHub-style alert blockquotes (remark-github-blockquote-alert) ---- */
+.wmde-markdown .markdown-alert {
+    padding: var(--ueca-space-default) var(--ueca-space-small);
+    margin-bottom: var(--ueca-space-small);
+    border-radius: 0 var(--ueca-radius-sm) var(--ueca-radius-sm) 0;
+}
+
+.wmde-markdown .markdown-alert-note {
+    background: var(--ueca-info-bg);
+    border-left-color: var(--ueca-info);
+}
+
+.wmde-markdown .markdown-alert-tip {
+    background: var(--ueca-success-bg);
+    border-left-color: var(--ueca-success);
+}
+
+.wmde-markdown .markdown-alert-warning {
+    background: var(--ueca-warning-bg);
+    border-left-color: var(--ueca-warning);
+}
+
+.wmde-markdown .markdown-alert-caution {
+    background: var(--ueca-error-bg);
+    border-left-color: var(--ueca-error);
+}
+
+/* ============================================================
+   Syntax highlighting (Prism, via rehype-prism-plus)
+
+   In the theme's code colours (--ueca-code-*, in themes.css), the ones CodeBlock uses.
+   ============================================================ */
+
+.wmde-markdown .token.comment,
+.wmde-markdown .token.prolog,
+.wmde-markdown .token.doctype,
+.wmde-markdown .token.cdata {
+    color: var(--ueca-ink-dim);
+    font-style: italic;
+}
+
+.wmde-markdown .token.punctuation,
+.wmde-markdown .token.operator {
+    color: var(--ueca-ink-dim);
+}
+
+.wmde-markdown .token.keyword,
+.wmde-markdown .token.rule,
+.wmde-markdown .token.important,
+.wmde-markdown .token.atrule {
+    color: var(--ueca-code-keyword);
+}
+
+.wmde-markdown .token.string,
+.wmde-markdown .token.char,
+.wmde-markdown .token.attr-value,
+.wmde-markdown .token.regex {
+    color: var(--ueca-code-string);
+}
+
+.wmde-markdown .token.number,
+.wmde-markdown .token.boolean,
+.wmde-markdown .token.constant,
+.wmde-markdown .token.symbol {
+    color: var(--ueca-code-number);
+}
+
+.wmde-markdown .token.function,
+.wmde-markdown .token.class-name,
+.wmde-markdown .token.maybe-class-name {
+    color: var(--ueca-code-function);
+}
+
+.wmde-markdown .token.tag,
+.wmde-markdown .token.selector,
+.wmde-markdown .token.property {
+    color: var(--ueca-code-tag);
+}
+
+.wmde-markdown .token.attr-name,
+.wmde-markdown .token.parameter,
+.wmde-markdown .token.variable {
+    color: var(--ueca-code-attr);
+}
+
+.wmde-markdown .token.deleted {
+    color: var(--ueca-error);
+}
+
+.wmde-markdown .token.inserted {
+    color: var(--ueca-success);
+}
+
+/* rehype-prism-plus line numbering, off by default but styled if a fence
+   turns it on. */
+.wmde-markdown .code-line.line-number::before {
+    color: var(--ueca-ink-disabled);
+    border-right: var(--ueca-hairline) solid var(--ueca-border);
+    padding-right: var(--ueca-space-default);
+    margin-right: var(--ueca-space-default);
+}
+
+.wmde-markdown .code-line.highlight-line {
+    background: color-mix(in srgb, var(--ueca-marker) 10%, transparent);
+}

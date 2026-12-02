@@ -1,0 +1,134 @@
+/* CodeBlock: a header (the language, the copy button) over the listing. The code colours are theme
+   tokens (--ueca-code-*, in themes.css), so every theme highlights in its own palette. */
+
+.ueca-code-block {
+    min-width: 0;
+    background: var(--ueca-surface-code);
+    border: var(--ueca-hairline) solid var(--ueca-border);
+    border-radius: var(--ueca-radius-md);
+    overflow: hidden;
+}
+
+.ueca-code-block-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ueca-space-default);
+    min-height: var(--ueca-control-h-sm);
+    padding: 2px var(--ueca-space-tiny) 2px var(--ueca-space-small);
+    background: var(--ueca-surface);
+    border-bottom: var(--ueca-hairline) solid var(--ueca-border);
+}
+
+.ueca-code-block-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--ueca-font-mono);
+    font-size: var(--ueca-text-2xs);
+    font-weight: var(--ueca-weight-medium);
+    letter-spacing: var(--ueca-tracking-wide);
+    text-transform: uppercase;
+    color: var(--ueca-ink-dim);
+}
+
+.ueca-code-block-header .ueca-icon-button {
+    flex: none;
+    color: var(--ueca-ink-dim);
+}
+
+.ueca-code-block-header .ueca-icon-button:hover:not(:disabled) {
+    color: var(--ueca-accent);
+}
+
+.ueca-code-block-body {
+    margin: 0;
+    padding: var(--ueca-space-small);
+    font-family: var(--ueca-font-mono);
+    font-size: var(--ueca-text-sm);
+    line-height: 1.5;
+    color: var(--ueca-ink);
+    overflow-x: auto;
+    tab-size: 4;
+}
+
+/* Scrolled from the keyboard, so it shows focus like any control. Inside the frame: the block
+   clips, and an outward ring would be cut off. */
+.ueca-code-block-body:focus-visible {
+    outline: var(--ueca-stroke-emphasis) solid var(--ueca-focus-ring);
+    outline-offset: calc(-1 * var(--ueca-stroke-emphasis));
+}
+
+/* ---- Tokens: Prism's classes under the package's prefix (highlight.tsx) ---- */
+
+.ueca-code-block-body .ueca-code-comment,
+.ueca-code-block-body .ueca-code-prolog,
+.ueca-code-block-body .ueca-code-doctype,
+.ueca-code-block-body .ueca-code-cdata {
+    color: var(--ueca-ink-dim);
+    font-style: italic;
+}
+
+.ueca-code-block-body .ueca-code-punctuation,
+.ueca-code-block-body .ueca-code-operator {
+    color: var(--ueca-ink-dim);
+}
+
+.ueca-code-block-body .ueca-code-keyword,
+.ueca-code-block-body .ueca-code-rule,
+.ueca-code-block-body .ueca-code-important,
+.ueca-code-block-body .ueca-code-atrule {
+    color: var(--ueca-code-keyword);
+}
+
+.ueca-code-block-body .ueca-code-string,
+.ueca-code-block-body .ueca-code-char,
+.ueca-code-block-body .ueca-code-attr-value,
+.ueca-code-block-body .ueca-code-regex,
+.ueca-code-block-body .ueca-code-template-string {
+    color: var(--ueca-code-string);
+}
+
+.ueca-code-block-body .ueca-code-number,
+.ueca-code-block-body .ueca-code-boolean,
+.ueca-code-block-body .ueca-code-constant,
+.ueca-code-block-body .ueca-code-symbol {
+    color: var(--ueca-code-number);
+}
+
+.ueca-code-block-body .ueca-code-function,
+.ueca-code-block-body .ueca-code-class-name,
+.ueca-code-block-body .ueca-code-maybe-class-name {
+    color: var(--ueca-code-function);
+}
+
+.ueca-code-block-body .ueca-code-tag,
+.ueca-code-block-body .ueca-code-selector,
+.ueca-code-block-body .ueca-code-property {
+    color: var(--ueca-code-tag);
+}
+
+.ueca-code-block-body .ueca-code-attr-name,
+.ueca-code-block-body .ueca-code-parameter,
+.ueca-code-block-body .ueca-code-variable {
+    color: var(--ueca-code-attr);
+}
+
+.ueca-code-block-body .ueca-code-deleted {
+    color: var(--ueca-error);
+}
+
+.ueca-code-block-body .ueca-code-inserted {
+    color: var(--ueca-success);
+}
+
+/* The punctuation of a JSX tag ("<", "/>") reads as part of the tag, as in an editor. */
+.ueca-code-block-body .ueca-code-tag .ueca-code-punctuation {
+    color: inherit;
+}
+
+/* Inside {...} in JSX the code is script again, not the tag around it. */
+.ueca-code-block-body .ueca-code-tag .ueca-code-script {
+    color: var(--ueca-ink);
+}

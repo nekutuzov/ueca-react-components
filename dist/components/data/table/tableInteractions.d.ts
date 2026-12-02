@@ -1,0 +1,14 @@
+import { default as React } from 'react';
+import { TableColumn, TableModel } from './tableTypes';
+declare function rowClick<T>(model: TableModel<T>, e: React.MouseEvent, row: T, key: string, rowIndex: number): void;
+declare function rowMouseDown<T>(model: TableModel<T>, e: React.MouseEvent): void;
+declare function keyDown<T>(model: TableModel<T>, e: React.KeyboardEvent<HTMLDivElement>): void;
+declare function focusIn<T>(model: TableModel<T>, e: React.FocusEvent<HTMLDivElement>): void;
+declare function focusOut<T>(model: TableModel<T>, e: React.FocusEvent<HTMLDivElement>): void;
+declare function pointerDown<T>(model: TableModel<T>): void;
+declare function filterKeyDown<T>(model: TableModel<T>, e: React.KeyboardEvent<HTMLInputElement>, column: TableColumn<T>): void;
+declare function startResize<T>(model: TableModel<T>, e: React.PointerEvent<HTMLSpanElement>, column: TableColumn<T>): void;
+declare function moveResize<T>(model: TableModel<T>, e: React.PointerEvent<HTMLSpanElement>): void;
+declare function endResize<T>(model: TableModel<T>, e: React.PointerEvent<HTMLSpanElement>): void;
+declare function resetColumnWidth<T>(model: TableModel<T>, e: React.MouseEvent, column: TableColumn<T>): void;
+export { rowClick, rowMouseDown, keyDown, focusIn, focusOut, pointerDown, filterKeyDown, startResize, moveResize, endResize, resetColumnWidth };

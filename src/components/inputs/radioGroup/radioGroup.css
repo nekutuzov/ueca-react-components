@@ -1,0 +1,170 @@
+/* RadioGroup container */
+.ueca-radio-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ueca-space-tiny);
+    font-family: inherit;
+}
+
+.ueca-radio-group-fullwidth {
+    width: 100%;
+}
+
+/* Label */
+/* Type comes from .ueca-label, the same micro-label TextField and Select wear, so a form of mixed
+   inputs reads as one set; the colour matches theirs too. */
+.ueca-radio-group-label {
+    color: var(--ueca-label-ink, var(--ueca-accent-dim));
+    margin-bottom: var(--ueca-space-tiny);
+}
+
+.ueca-radio-group-required {
+    color: var(--ueca-error);
+}
+
+/* Radio options container */
+.ueca-radio-group-options {
+    display: flex;
+    gap: var(--ueca-space-small);
+}
+
+.ueca-radio-group-options-column {
+    flex-direction: column;
+    gap: var(--ueca-space-default);
+}
+
+.ueca-radio-group-options-row {
+    flex-direction: row;
+    gap: var(--ueca-space-small);
+    flex-wrap: wrap;
+}
+
+/* Individual radio item (label) */
+.ueca-radio-item {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ueca-space-default);
+    cursor: pointer;
+    user-select: none;
+    position: relative;
+    font-family: var(--ueca-font-ui);
+    /* The option text is the same control-label type Checkbox and Switch use, so a form mixing
+       the three reads as one set. */
+    font-size: var(--ueca-control-label-font, var(--ueca-text-md));
+    color: var(--ueca-ink);
+}
+
+.ueca-radio-item-disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+/* Hide native radio input. `outline: none` is defensive — see the note in checkbox.css. */
+.ueca-radio-input {
+    position: absolute;
+    opacity: 0;
+    cursor: pointer;
+    height: 0;
+    width: 0;
+    outline: none;
+}
+
+/* Custom radio button */
+.ueca-radio-custom {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border: var(--ueca-stroke-emphasis) solid var(--ueca-ink-dim);
+    border-radius: var(--ueca-radius-circle);
+    /* NAMED, never `all` — `all` animates outline-color from currentColor and flashes the ring
+       near-white. See the note in checkbox.css. */
+    transition: background-color var(--ueca-motion-base) var(--ueca-ease),
+        border-color var(--ueca-motion-base) var(--ueca-ease);
+    flex-shrink: 0;
+    position: relative;
+}
+
+/* Size variants */
+.ueca-radio-group-small .ueca-radio-custom {
+    width: 18px;
+    height: 18px;
+}
+
+.ueca-radio-group-large .ueca-radio-custom {
+    width: 24px;
+    height: 24px;
+}
+
+/* Hover state */
+.ueca-radio-item:hover:not(.ueca-radio-item-disabled) .ueca-radio-custom {
+    border-color: var(--ueca-radio-color, var(--ueca-accent));
+    background-color: var(--ueca-hover);
+}
+
+/* Checked state - outer circle */
+.ueca-radio-input:checked + .ueca-radio-custom {
+    border-color: var(--ueca-radio-color, var(--ueca-accent));
+}
+
+/* Checked state - inner dot */
+.ueca-radio-input:checked + .ueca-radio-custom::after {
+    content: '';
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border-radius: var(--ueca-radius-circle);
+    background-color: var(--ueca-radio-color, var(--ueca-accent));
+}
+
+.ueca-radio-group-small .ueca-radio-input:checked + .ueca-radio-custom::after {
+    width: 8px;
+    height: 8px;
+}
+
+.ueca-radio-group-large .ueca-radio-input:checked + .ueca-radio-custom::after {
+    width: 12px;
+    height: 12px;
+}
+
+/* Focus state — :focus-visible, not :focus. See the note in checkbox.css. */
+.ueca-radio-input:focus-visible + .ueca-radio-custom {
+    outline: var(--ueca-stroke-emphasis) solid var(--ueca-focus-ring);
+    outline-offset: 2px;
+}
+
+/* Radio label text */
+.ueca-radio-label {
+    font-size: inherit;
+    line-height: var(--ueca-leading-normal);
+}
+
+/* Helper text */
+.ueca-radio-group-helper-text {
+    font-size: var(--ueca-text-sm);
+    color: var(--ueca-ink-dim);
+    margin-top: 4px;
+}
+
+.ueca-radio-group-helper-text-error {
+    color: var(--ueca-error);
+}
+
+/* Error state */
+.ueca-radio-group-error .ueca-radio-custom {
+    border-color: var(--ueca-error);
+}
+
+.ueca-radio-group-error .ueca-radio-input:checked + .ueca-radio-custom {
+    border-color: var(--ueca-error);
+}
+
+.ueca-radio-group-error .ueca-radio-input:checked + .ueca-radio-custom::after {
+    background-color: var(--ueca-error);
+}
+
+/* Disabled state */
+.ueca-radio-group-disabled .ueca-radio-group-label {
+    color: var(--ueca-ink-disabled);
+}

@@ -1,0 +1,44 @@
+.ueca-nav-link {
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+    transition: color var(--ueca-motion-base) var(--ueca-ease), text-decoration var(--ueca-motion-base) var(--ueca-ease);
+}
+
+.ueca-nav-link:hover {
+    opacity: 0.8;
+}
+
+.ueca-nav-link.ueca-nav-link-underline-none {
+    text-decoration: none;
+}
+
+.ueca-nav-link.ueca-nav-link-underline-hover {
+    text-decoration: none;
+}
+
+.ueca-nav-link.ueca-nav-link-underline-hover:hover {
+    text-decoration: underline;
+}
+
+.ueca-nav-link.ueca-nav-link-underline-always {
+    text-decoration: underline;
+}
+
+.ueca-nav-link-disabled {
+    color: var(--ueca-disabled-ink);
+    cursor: default;
+}
+
+/* Focus. A NavLink is a bare <a> that inherits its type from the caller, so the ring is the only
+   thing it can own — breadcrumb crumbs and the top bar's links had no indicator but the UA ring.
+   The radius is set here because an <a> has none of its own and a square ring on a text link
+   reads as a border. */
+.ueca-nav-link:focus-visible {
+    outline: var(--ueca-stroke-emphasis) solid var(--ueca-focus-ring);
+    outline-offset: 2px;
+    border-radius: var(--ueca-radius-sm);
+}

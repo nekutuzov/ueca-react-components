@@ -1,0 +1,47 @@
+import { EditBaseModel, EditBaseParams, EditBaseStruct, Palette } from '../../../index';
+import * as UECA from "ueca-react";
+type TextFieldType = "text" | "email" | "password" | "number" | "tel" | "url" | "search";
+type TextFieldVariant = "outlined" | "filled" | "standard";
+type TextFieldStruct<T = string> = EditBaseStruct<{
+    props: {
+        value: T;
+        labelView: React.ReactNode;
+        ariaLabel: string;
+        placeholder: string;
+        type: TextFieldType;
+        disabled: boolean;
+        readOnly: boolean;
+        required: boolean;
+        error: boolean;
+        helperTextView: React.ReactNode;
+        variant: TextFieldVariant;
+        fullWidth: boolean;
+        multiline: boolean;
+        rows: number;
+        fill: boolean;
+        autoComplete: string;
+        color: Palette;
+        startView: React.ReactNode;
+        endView: React.ReactNode;
+        revealable: boolean;
+        revealEnabled: boolean;
+        _revealed: boolean;
+        _focused: boolean;
+    };
+    events: {
+        onChange: (value: T, source: TextFieldModel<T>) => UECA.MaybePromise;
+        onFocus: (source: TextFieldModel<T>) => UECA.MaybePromise;
+        onBlur: (source: TextFieldModel<T>) => UECA.MaybePromise;
+        onEnter: (source: TextFieldModel<T>) => UECA.MaybePromise;
+    };
+}>;
+type TextFieldParams<T = string> = EditBaseParams<TextFieldStruct<T>>;
+type TextFieldModel<T = string> = EditBaseModel<TextFieldStruct<T>>;
+declare function useTextField<T = string>(params?: TextFieldParams<T>): TextFieldModel<T>;
+declare const TextField: <T = string>(params: UECA.ComponentElementParams<TextFieldStruct<T>, UECA.BusMessages>) => UECA.ReactElement;
+declare function usePasswordField(params?: TextFieldParams): TextFieldModel;
+declare const PasswordField: (params: UECA.ComponentElementParams<TextFieldStruct<string>, UECA.BusMessages>) => UECA.ReactElement;
+declare const SECURED_PASSWORD_PLACEHOLDER = "PASSWORD_PLACEHOLDER";
+declare function useSecuredPasswordField(params?: TextFieldParams): TextFieldModel;
+declare const SecuredPasswordField: (params: UECA.ComponentElementParams<TextFieldStruct<string>, UECA.BusMessages>) => UECA.ReactElement;
+export { TextFieldModel, TextFieldParams, TextFieldType, TextFieldVariant, useTextField, TextField, usePasswordField, PasswordField, useSecuredPasswordField, SecuredPasswordField, SECURED_PASSWORD_PLACEHOLDER };

@@ -1,0 +1,33 @@
+.ueca-nav-item-expandable {
+    position: relative;
+    display: flex;
+    align-items: center;
+    color: var(--ueca-ink);
+    font-family: var(--ueca-font-display);
+    font-size: var(--ueca-text-sm);
+    font-weight: var(--ueca-weight-semibold);
+    letter-spacing: var(--ueca-tracking-wide);
+    text-transform: uppercase;
+    transition: background-color var(--ueca-motion-base) var(--ueca-ease),
+                color var(--ueca-motion-base) var(--ueca-ease);
+    border-radius: var(--ueca-radius-sm);
+    user-select: none;
+}
+
+.ueca-nav-item-expandable:hover {
+    background-color: var(--ueca-nav-item-hover);
+}
+
+/* The group heading reads as a section label, so an active descendant tints the text rather
+   than filling the row - the filled row belongs to the chapter that is actually open. */
+.ueca-nav-item-expandable.ueca-active {
+    background-color: transparent;
+    color: var(--ueca-ink);
+}
+
+/* Inside the heading, as NavItem's rows draw theirs: the heading is flush with the sidebar rail,
+   which clips, so an outward ring lost both sides. */
+.ueca-nav-item-expandable:focus-visible {
+    outline: var(--ueca-stroke-emphasis) solid var(--ueca-focus-ring);
+    outline-offset: calc(-1 * var(--ueca-stroke-emphasis));
+}

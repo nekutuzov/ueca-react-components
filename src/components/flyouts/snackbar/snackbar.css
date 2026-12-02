@@ -1,0 +1,177 @@
+/* Snackbar container — top of the overlay ladder so transient toasts show above any screen HUD/
+   overlay and even over dialogs/drawers. */
+.ueca-snackbar {
+    position: fixed;
+    z-index: var(--ueca-z-toast);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+
+/* Relative positioning mode for stacked toasts */
+.ueca-snackbar.ueca-snackbar-relative {
+    position: relative;
+    top: auto;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    transform: none;
+    width: 100%;
+}
+
+.ueca-snackbar>* {
+    pointer-events: auto;
+}
+
+/* Position variants */
+.ueca-snackbar-top-left {
+    top: 24px;
+    left: 24px;
+}
+
+.ueca-snackbar-top-center {
+    top: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.ueca-snackbar-top-right {
+    top: 24px;
+    right: 24px;
+}
+
+.ueca-snackbar-bottom-left {
+    bottom: 24px;
+    left: 24px;
+}
+
+.ueca-snackbar-bottom-center {
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.ueca-snackbar-bottom-right {
+    bottom: 24px;
+    right: 24px;
+}
+
+/* Transition animation */
+.ueca-snackbar-transition {
+    animation: slideInFromRight var(--ueca-motion-slower) var(--ueca-ease);
+}
+
+.ueca-snackbar-top-left.ueca-snackbar-transition,
+.ueca-snackbar-bottom-left.ueca-snackbar-transition {
+    animation: slideInFromLeft var(--ueca-motion-slower) var(--ueca-ease);
+}
+
+.ueca-snackbar-top-center.ueca-snackbar-transition,
+.ueca-snackbar-bottom-center.ueca-snackbar-transition {
+    animation: slideInFromBottom var(--ueca-motion-slower) var(--ueca-ease);
+}
+
+/* A toast in a STACK (relative mode) comes in from the edge the stack is anchored to, which the stack
+   names on itself with data-enter-from (AppAlertManager). Without it every stacked toast slid in from
+   the right: right for a top-right stack, a sideways swoop into a centred or a left one. The centred
+   snackbar's own keyframes cannot serve: they carry the fixed snackbar's translateX(-50%). */
+[data-enter-from="top"] .ueca-snackbar-relative.ueca-snackbar-transition {
+    animation: snackbarInFromTop var(--ueca-motion-slower) var(--ueca-ease);
+}
+
+[data-enter-from="bottom"] .ueca-snackbar-relative.ueca-snackbar-transition {
+    animation: snackbarInFromBelow var(--ueca-motion-slower) var(--ueca-ease);
+}
+
+[data-enter-from="left"] .ueca-snackbar-relative.ueca-snackbar-transition {
+    animation: slideInFromLeft var(--ueca-motion-slower) var(--ueca-ease);
+}
+
+@keyframes snackbarInFromTop {
+    from {
+        transform: translateY(-100%);
+        opacity: 0;
+    }
+
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+@keyframes snackbarInFromBelow {
+    from {
+        transform: translateY(100%);
+        opacity: 0;
+    }
+
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+@keyframes slideInFromRight {
+    from {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+@keyframes slideInFromLeft {
+    from {
+        transform: translateX(-100%);
+        opacity: 0;
+    }
+
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+@keyframes slideInFromBottom {
+    from {
+        transform: translate(-50%, 100%);
+        opacity: 0;
+    }
+
+    to {
+        transform: translate(-50%, 0);
+        opacity: 1;
+    }
+}
+
+/* Snackbar content */
+.ueca-snackbar-content {
+    display: flex;
+    align-items: center;
+    background-color: var(--ueca-surface);
+    color: var(--ueca-ink);
+    border-radius: var(--ueca-radius-sm);
+    padding: var(--ueca-space-default) var(--ueca-space-small);
+    /* The ring comes first because a Snackbar draws no border of its own — on a dark theme the
+       shadow alone would leave it with no edge against the surface behind it. */
+    box-shadow: var(--ueca-ring), var(--ueca-shadow-3);
+    min-width: 288px;
+    max-width: 568px;
+}
+
+.ueca-snackbar-message {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    padding: var(--ueca-space-default) 0;
+}
+
+.ueca-snackbar-action {
+    margin-left: var(--ueca-space-small);
+    margin-right: -8px;
+}

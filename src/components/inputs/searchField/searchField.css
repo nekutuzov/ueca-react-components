@@ -1,0 +1,89 @@
+/* SearchField — a bordered pill hosting glyph + input + clear, styled to sit beside TextField.
+   The input itself is borderless; the wrapper carries the border and the focus ring, which is what
+   keeps the magnifier and the clear button inside the control instead of next to it. */
+
+.ueca-searchfield {
+    --ueca-sf-bg: var(--ueca-surface-2);
+    --ueca-sf-line: var(--ueca-border);
+    --ueca-sf-ink: var(--ueca-ink);
+    --ueca-sf-muted: var(--ueca-ink-disabled);
+    --ueca-sf-accent: var(--ueca-accent);
+
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ueca-space-tiny);
+    min-width: 200px;
+    height: var(--ueca-control-h-sm);
+    padding: 0 var(--ueca-space-default);
+    background-color: var(--ueca-sf-bg);
+    border: var(--ueca-hairline) solid var(--ueca-sf-line);
+    border-radius: var(--ueca-radius-md);
+    transition: border-color var(--ueca-motion-base) var(--ueca-ease);
+    font-family: var(--ueca-font-ui);
+}
+
+.ueca-searchfield-fullwidth {
+    display: flex;
+    width: 100%;
+}
+
+.ueca-searchfield:hover:not(.ueca-searchfield-disabled),
+.ueca-searchfield:focus-within {
+    border-color: var(--ueca-input-line-active, var(--ueca-accent-dim));
+}
+
+.ueca-searchfield:focus-within {
+    box-shadow: var(--ueca-input-focus-shadow, none);
+}
+
+.ueca-searchfield-glyph {
+    color: var(--ueca-sf-muted);
+    flex: none;
+}
+
+.ueca-searchfield:focus-within .ueca-searchfield-glyph {
+    color: var(--ueca-sf-accent);
+}
+
+.ueca-searchfield-input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--ueca-sf-ink);
+    font-family: inherit;
+    font-size: var(--ueca-text-sm);
+    line-height: var(--ueca-leading-snug);
+    padding: 0;
+}
+
+.ueca-searchfield-input::placeholder {
+    color: var(--ueca-sf-muted);
+}
+
+.ueca-searchfield-clear {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: var(--ueca-icon-lg);
+    height: var(--ueca-icon-lg);
+    padding: 0;
+    border: none;
+    border-radius: var(--ueca-radius-circle);
+    background: transparent;
+    color: var(--ueca-sf-muted);
+    cursor: pointer;
+    transition: color var(--ueca-motion-base) var(--ueca-ease), background-color var(--ueca-motion-base) var(--ueca-ease);
+}
+
+.ueca-searchfield-clear:hover {
+    color: var(--ueca-sf-ink);
+    background-color: color-mix(in srgb, var(--ueca-sf-ink) 12%, transparent);
+}
+
+.ueca-searchfield-disabled {
+    opacity: 0.55;
+    pointer-events: none;
+}

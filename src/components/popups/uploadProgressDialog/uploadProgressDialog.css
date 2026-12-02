@@ -1,0 +1,19 @@
+/* UploadProgressDialog. The heading glyph matches AlertDialog's severity glyph in size, so an upload
+   reads as one of the app's dialogs rather than a stranger to them. */
+
+.ueca-upload-progress-icon {
+    display: inline-flex;
+    font-size: var(--ueca-dialog-icon-size, var(--ueca-icon-xl));
+}
+
+.ueca-upload-progress-file {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+}
+
+.ueca-upload-progress-size {
+    color: var(--ueca-ink-dim);
+    white-space: nowrap;
+}

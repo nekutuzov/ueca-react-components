@@ -1,0 +1,24 @@
+/* Icon — a fixed square that sizes from font-size, so every source (an inline SVG, an image)
+   occupies exactly the same box at a given token step. */
+
+.ueca-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1em;
+    height: 1em;
+    flex: none;         /* never let a flex parent squash an icon */
+    line-height: 1;
+}
+
+.ueca-icon svg,
+.ueca-icon img {
+    display: block;
+    width: 1em;
+    height: 1em;
+}
+
+/* An image source keeps its aspect ratio inside the square rather than being stretched to it. */
+.ueca-icon-image {
+    object-fit: contain;
+}

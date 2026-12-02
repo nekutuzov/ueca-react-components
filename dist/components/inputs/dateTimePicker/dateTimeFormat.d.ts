@@ -1,0 +1,48 @@
+type DateTimeMode = "date" | "time" | "datetime";
+type TimeParts = {
+    hours: number;
+    minutes: number;
+    seconds: number;
+};
+declare const MONTH_NAMES: string[];
+declare const WEEKDAY_NAMES: string[];
+declare const WEEKDAY_INITIALS: string[];
+declare const DAYS_IN_WEEK = 7;
+declare const WEEKS_IN_GRID = 6;
+declare function isValidDate(value: Date): boolean;
+declare function startOfDay(value: Date): Date;
+declare function startOfMonth(value: Date): Date;
+declare function daysInMonth(year: number, monthIndex: number): number;
+declare function addDays(value: Date, days: number): Date;
+declare function addMonths(value: Date, months: number): Date;
+declare function isSameDay(a: Date, b: Date): boolean;
+declare function isSameMonth(a: Date, b: Date): boolean;
+declare function withDatePart(time: Date, day: Date): Date;
+declare function withTimePart(day: Date, hours: number, minutes: number, seconds: number): Date;
+declare function monthLabel(value: Date): string;
+declare function dayLabel(value: Date): string;
+declare function weekdayInitials(firstDayOfWeek: number): string[];
+declare function monthGrid(viewMonth: Date, firstDayOfWeek: number): Date[];
+declare function monthWeeks(viewMonth: Date, firstDayOfWeek: number): Date[][];
+declare function startOfWeek(value: Date, firstDayOfWeek: number): Date;
+declare function isDayInRange(day: Date, min: Date, max: Date): boolean;
+declare function clampDateTime(value: Date, min: Date, max: Date): Date;
+declare function dateTimePattern(mode: DateTimeMode, secondsShown: boolean): string;
+declare function formatDateTime(value: Date, mode: DateTimeMode, secondsShown: boolean): string;
+declare function parseDateTime(text: string, mode: DateTimeMode, base?: Date): Date;
+declare function parseAnyDateTime(text: string, base?: Date): Date;
+type FormatToken = "YYYY" | "YY" | "MMMM" | "MMM" | "MM" | "M" | "DD" | "D" | "HH" | "H" | "hh" | "h" | "mm" | "m" | "ss" | "s" | "A" | "a";
+type FormatPart = {
+    kind: "token";
+    token: FormatToken;
+} | {
+    kind: "literal";
+    text: string;
+};
+declare function parseFormat(pattern: string): FormatPart[];
+declare function formatTokens(pattern: string): FormatToken[];
+declare function formatHasSeconds(pattern: string): boolean;
+declare function formatIsTwelveHour(pattern: string): boolean;
+declare function formatBy(value: Date, pattern: string): string;
+declare function parseBy(text: string, pattern: string, base?: Date): Date;
+export { DateTimeMode, TimeParts, FormatToken, FormatPart, MONTH_NAMES, WEEKDAY_NAMES, WEEKDAY_INITIALS, DAYS_IN_WEEK, WEEKS_IN_GRID, isValidDate, startOfDay, startOfMonth, daysInMonth, addDays, addMonths, isSameDay, isSameMonth, withDatePart, withTimePart, monthLabel, dayLabel, weekdayInitials, monthGrid, monthWeeks, startOfWeek, isDayInRange, clampDateTime, dateTimePattern, formatDateTime, parseDateTime, parseAnyDateTime, parseFormat, formatTokens, formatHasSeconds, formatIsTwelveHour, formatBy, parseBy };

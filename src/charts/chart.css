@@ -1,0 +1,51 @@
+/* Chart. Plotly draws in .ueca-chart-plot; the figure's own colours come from the theme tokens through
+   Plotly's layout template (chartTheme.ts), so this sheet only sizes the chart and dresses its status
+   line. It ships in styles.css with every other component's CSS. */
+
+.ueca-chart {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+    font-family: var(--ueca-font-ui);
+}
+
+/* height="fill": the height the container gives, down to a floor that keeps a plot readable. */
+.ueca-chart-fill {
+    flex: 1 1 auto;
+    height: 100%;
+    min-height: 160px;
+}
+
+/* Plotly sizes the figure from this element, so it always has the chart's full box. */
+.ueca-chart-plot {
+    position: absolute;
+    inset: 0;
+}
+
+.ueca-chart-status {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--ueca-space-default);
+    color: var(--ueca-ink-dim);
+    font-size: var(--ueca-text-sm);
+    text-align: center;
+}
+
+/* Plotly from the browser's cache arrives at once: the loading line only shows if it is still loading
+   after a moment, so a quick load never flashes it. */
+.ueca-chart-loading {
+    animation: ueca-chart-status-in 0.2s ease-in 0.3s both;
+}
+
+@keyframes ueca-chart-status-in {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}

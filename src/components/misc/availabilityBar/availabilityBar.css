@@ -1,0 +1,26 @@
+/* AvailabilityBar. The bucket geometry (2px bars on a 1px gap, 12px tall) keeps 24 hours inside
+   ~70px, so a service row can carry it beside its state. */
+
+.ueca-availability {
+    display: inline-flex;
+    align-items: center;
+    gap: 1px;
+    flex: none;
+    border-radius: var(--ueca-radius-xs);
+}
+
+.ueca-availability:focus-visible {
+    outline: var(--ueca-stroke-emphasis) solid var(--ueca-focus-ring);
+    outline-offset: 2px;
+}
+
+.ueca-availability-bucket {
+    width: 2px;
+    height: 12px;
+    border-radius: 1px;
+}
+
+.ueca-availability-up        { background-color: var(--ueca-success); }
+.ueca-availability-partial   { background-color: var(--ueca-warning); }
+.ueca-availability-down      { background-color: var(--ueca-error); }
+.ueca-availability-unchecked { background-color: var(--ueca-border); }

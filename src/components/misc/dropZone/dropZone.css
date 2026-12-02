@@ -1,0 +1,45 @@
+/* DropZone — full-area file drop overlay. Generic behavior (backdrop, centering, hide/over);
+   the inner card/content is supplied by the caller and styled by them. */
+
+.ueca-dropzone {
+    position: absolute;
+    inset: 0;
+    z-index: var(--ueca-z-hud);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    /* NAMED, never `all` — see the note in checkbox.css. The drag-over answer is quick; the fade
+       when content arrives is slow. */
+    transition: opacity var(--ueca-motion-slow) var(--ueca-ease),
+        background-color var(--ueca-motion-fast) var(--ueca-ease),
+        box-shadow var(--ueca-motion-fast) var(--ueca-ease);
+    background-color: var(--ueca-scrim);
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+}
+
+/* over: a file is held above the zone, and the zone says it will take it. The whole area answers,
+   not only its edge: the dark scrim gives way to a wash of the accent, and an accent ring traces
+   where the drop lands. A wash rather than the scrim tinted: the scrim is dark in every theme and
+   the light theme's accent is dark too, so a ring on it all but vanished (about 1.3:1); on the wash
+   it reads in both themes (about 4:1 light, 3.5:1 dark). The ring is INSET: the zone fills its
+   container, which usually clips (a rounded frame, overflow hidden), and an outer ring would be
+   cut. Colour and ring only: the caller's card does not move under the pointer. */
+.ueca-dropzone.ueca-over {
+    background-color: color-mix(in srgb, var(--ueca-accent) 35%, transparent);
+    box-shadow: inset 0 0 0 var(--ueca-stroke-emphasis) var(--ueca-accent);
+}
+
+/* hidden: fade out and stop intercepting pointer events (content is loaded).
+   `pointer-events: none` gates the MOUSE only — anything focusable in the caller's contentView
+   stays in the tab order behind a fully transparent overlay stretched across the whole area at
+   --ueca-z-hud, so a keyboard user can land on a control nobody can see. `visibility: hidden` takes it
+   out of the tab order too; the delayed visibility step keeps the fade, because visibility is
+   discrete and would otherwise snap at the start of the transition. */
+.ueca-dropzone.ueca-hidden {
+    opacity: 0;
+    pointer-events: none;
+    visibility: hidden;
+    transition: opacity var(--ueca-motion-slow) var(--ueca-ease),
+        visibility 0s linear var(--ueca-motion-slow);
+}

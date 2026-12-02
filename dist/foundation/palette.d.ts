@@ -1,0 +1,4 @@
+type Palette = "primary.main" | "primary.light" | "primary.dark" | "secondary.main" | "secondary.light" | "secondary.dark" | "error.main" | "error.light" | "error.dark" | "warning.main" | "warning.light" | "warning.dark" | "info.main" | "info.light" | "info.dark" | "success.main" | "success.light" | "success.dark" | "text.primary" | "text.secondary" | "text.disabled" | "background.paper" | "background.default" | "action.active" | "action.hover" | "action.selected" | "action.disabled" | "action.disabledBackground" | "action.focus" | "menu.hover" | "menu.disabled" | "menu.active" | "border.color" | "marker.color" | (string & {});
+declare const paletteColors: Record<string, string>;
+declare function resolvePaletteColor(color?: Palette): string | undefined;
+export { Palette, paletteColors, resolvePaletteColor };

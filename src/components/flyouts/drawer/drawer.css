@@ -1,0 +1,134 @@
+/* Drawer backdrop — above the Dialog backdrop (1300) so a details drawer launched FROM a dialog
+   dims and overlays it. */
+.ueca-drawer-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: var(--ueca-scrim);
+    animation: fadeIn var(--ueca-motion-base) var(--ueca-ease);
+    z-index: var(--ueca-overlay-z, var(--ueca-z-drawer));
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+/* Drawer container */
+.ueca-drawer {
+    position: fixed;
+    background-color: var(--ueca-surface);
+    color: var(--ueca-ink);
+    border: var(--ueca-drawer-border, var(--ueca-hairline) solid var(--ueca-border));
+    font-family: var(--ueca-font-ui);
+    box-shadow: var(--ueca-drawer-shadow, var(--ueca-shadow-4));
+    transition: transform var(--ueca-motion-slower) var(--ueca-ease);
+    display: flex;
+    flex-direction: column;
+    z-index: var(--ueca-overlay-z, var(--ueca-z-drawer-panel));
+}
+
+/* A modal drawer's panel takes focus from code when it opens, so assistive technology starts inside
+   it. It is a container, not a control, so it draws no ring — the panel itself is what shows. */
+.ueca-drawer:focus-visible {
+    outline: none;
+}
+
+/* Anchor positions */
+/* The `width` prop still wins (it is an inline style); the token is the theme default, and takes
+   any CSS length — a theme may size drawers as a share of the viewport rather than a fixed pixel
+   width. */
+.ueca-drawer-anchor-left {
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: var(--ueca-drawer-w, 280px);
+}
+
+.ueca-drawer-anchor-left.ueca-drawer-closed {
+    transform: translateX(-100%);
+}
+
+.ueca-drawer-anchor-left.ueca-drawer-open {
+    transform: translateX(0);
+}
+
+.ueca-drawer-anchor-right {
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: var(--ueca-drawer-w, 280px);
+}
+
+.ueca-drawer-anchor-right.ueca-drawer-closed {
+    transform: translateX(100%);
+}
+
+.ueca-drawer-anchor-right.ueca-drawer-open {
+    transform: translateX(0);
+}
+
+.ueca-drawer-anchor-top {
+    top: 0;
+    left: 0;
+    right: 0;
+}
+
+.ueca-drawer-anchor-top.ueca-drawer-closed {
+    transform: translateY(-100%);
+}
+
+.ueca-drawer-anchor-top.ueca-drawer-open {
+    transform: translateY(0);
+}
+
+.ueca-drawer-anchor-bottom {
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 400px;
+    max-height: 60vh;
+}
+
+.ueca-drawer-anchor-bottom.ueca-drawer-closed {
+    transform: translateY(100%);
+}
+
+.ueca-drawer-anchor-bottom.ueca-drawer-open {
+    transform: translateY(0);
+}
+
+/* Drawer sections */
+.ueca-drawer-title {
+    padding: var(--ueca-drawer-title-pad, var(--ueca-space-medium) var(--ueca-space-medium));
+    min-height: var(--ueca-drawer-title-h, auto);
+    box-sizing: border-box;
+    flex-shrink: 0;
+    border-bottom: var(--ueca-hairline) solid var(--ueca-border);
+    color: var(--ueca-ink);
+    font-size: var(--ueca-drawer-title-font, var(--ueca-text-xl));
+    font-weight: var(--ueca-drawer-title-weight, var(--ueca-weight-bold));
+    letter-spacing: var(--ueca-drawer-title-tracking, var(--ueca-tracking-wide));
+}
+
+.ueca-drawer-content {
+    flex: 1 1 auto;
+    padding: var(--ueca-drawer-content-pad, var(--ueca-space-medium));
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+    min-height: 0;
+    color: var(--ueca-ink);
+}
+
+.ueca-drawer-actions {
+    padding: var(--ueca-drawer-actions-pad, var(--ueca-space-small) var(--ueca-space-medium));
+    flex-shrink: 0;
+    border-top: var(--ueca-hairline) solid var(--ueca-border);
+    background-color: var(--ueca-drawer-actions-bg, var(--ueca-hover));
+}

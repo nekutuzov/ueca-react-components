@@ -1,0 +1,4771 @@
+/* DropZone — full-area file drop overlay. Generic behavior (backdrop, centering, hide/over);
+   the inner card/content is supplied by the caller and styled by them. */
+
+.ueca-dropzone {
+    position: absolute;
+    inset: 0;
+    z-index: var(--ueca-z-hud);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    /* NAMED, never `all` — see the note in checkbox.css. The drag-over answer is quick; the fade
+       when content arrives is slow. */
+    transition: opacity var(--ueca-motion-slow) var(--ueca-ease),
+        background-color var(--ueca-motion-fast) var(--ueca-ease),
+        box-shadow var(--ueca-motion-fast) var(--ueca-ease);
+    background-color: var(--ueca-scrim);
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+}
+
+/* over: a file is held above the zone, and the zone says it will take it. The whole area answers,
+   not only its edge: the dark scrim gives way to a wash of the accent, and an accent ring traces
+   where the drop lands. A wash rather than the scrim tinted: the scrim is dark in every theme and
+   the light theme's accent is dark too, so a ring on it all but vanished (about 1.3:1); on the wash
+   it reads in both themes (about 4:1 light, 3.5:1 dark). The ring is INSET: the zone fills its
+   container, which usually clips (a rounded frame, overflow hidden), and an outer ring would be
+   cut. Colour and ring only: the caller's card does not move under the pointer. */
+.ueca-dropzone.ueca-over {
+    background-color: color-mix(in srgb, var(--ueca-accent) 35%, transparent);
+    box-shadow: inset 0 0 0 var(--ueca-stroke-emphasis) var(--ueca-accent);
+}
+
+/* hidden: fade out and stop intercepting pointer events (content is loaded).
+   `pointer-events: none` gates the MOUSE only — anything focusable in the caller's contentView
+   stays in the tab order behind a fully transparent overlay stretched across the whole area at
+   --ueca-z-hud, so a keyboard user can land on a control nobody can see. `visibility: hidden` takes it
+   out of the tab order too; the delayed visibility step keeps the fade, because visibility is
+   discrete and would otherwise snap at the start of the transition. */
+.ueca-dropzone.ueca-hidden {
+    opacity: 0;
+    pointer-events: none;
+    visibility: hidden;
+    transition: opacity var(--ueca-motion-slow) var(--ueca-ease),
+        visibility 0s linear var(--ueca-motion-slow);
+}
+/* StatusLabel — a compact status chip. All colour comes from the status ramps in themes.css, so a
+   theme change restyles every chip and no intent needs its own tint mixed here. */
+
+.ueca-status-label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ueca-space-tiny);
+    border: var(--ueca-hairline) solid transparent;
+    border-radius: var(--ueca-radius-pill);
+    padding: var(--ueca-space-tiny) var(--ueca-space-default);
+    white-space: nowrap;
+    max-width: 100%;
+}
+
+/* The dot carries the intent at full strength — it is the part that must stay identifiable at a
+   glance in a dense list, where the label text may be truncated away entirely. Full strength means
+   the PURE status token, not the readability-mixed --*-ink the text wears (per-intent rules below). */
+.ueca-status-label-dot {
+    flex: none;
+    width: var(--ueca-status-dot-size, var(--ueca-space-default));
+    height: var(--ueca-status-dot-size, var(--ueca-space-default));
+    border-radius: var(--ueca-radius-circle);
+    background-color: currentColor;
+}
+
+.ueca-status-label-success .ueca-status-label-dot { background-color: var(--ueca-success); }
+.ueca-status-label-info    .ueca-status-label-dot { background-color: var(--ueca-info); }
+.ueca-status-label-warning .ueca-status-label-dot { background-color: var(--ueca-warning); }
+.ueca-status-label-error   .ueca-status-label-dot { background-color: var(--ueca-error); }
+.ueca-status-label-primary .ueca-status-label-dot { background-color: var(--ueca-accent); }
+.ueca-status-label-none    .ueca-status-label-dot { background-color: var(--ueca-ink-dim); }
+
+/* solid paints the CHIP the intent itself, so a pure-token dot would vanish into it — there the dot
+   goes back to the chip's ink. Equal specificity to the rules above; source order decides. */
+.ueca-status-label-solid .ueca-status-label-dot { background-color: currentColor; }
+
+.ueca-status-label-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+}
+
+/* ---- soft (default): tinted surface, readable ink ---- */
+.ueca-status-label-soft.ueca-status-label-success { background-color: var(--ueca-success-bg); color: var(--ueca-success-ink); }
+.ueca-status-label-soft.ueca-status-label-info    { background-color: var(--ueca-info-bg);    color: var(--ueca-info-ink); }
+.ueca-status-label-soft.ueca-status-label-warning { background-color: var(--ueca-warning-bg); color: var(--ueca-warning-ink); }
+.ueca-status-label-soft.ueca-status-label-error   { background-color: var(--ueca-error-bg);   color: var(--ueca-error-ink); }
+.ueca-status-label-soft.ueca-status-label-primary { background-color: var(--ueca-primary-bg); color: var(--ueca-primary-ink); }
+.ueca-status-label-soft.ueca-status-label-none    { background-color: var(--ueca-ink-hover);  color: var(--ueca-ink-dim); }
+
+/* ---- outlined: hairline in the intent, no fill ---- */
+.ueca-status-label-outlined { background-color: transparent; }
+.ueca-status-label-outlined.ueca-status-label-success { border-color: var(--ueca-success-border); color: var(--ueca-success-ink); }
+.ueca-status-label-outlined.ueca-status-label-info    { border-color: var(--ueca-info-border);    color: var(--ueca-info-ink); }
+.ueca-status-label-outlined.ueca-status-label-warning { border-color: var(--ueca-warning-border); color: var(--ueca-warning-ink); }
+.ueca-status-label-outlined.ueca-status-label-error   { border-color: var(--ueca-error-border);   color: var(--ueca-error-ink); }
+.ueca-status-label-outlined.ueca-status-label-primary { border-color: var(--ueca-primary-border); color: var(--ueca-primary-ink); }
+.ueca-status-label-outlined.ueca-status-label-none    { border-color: var(--ueca-border);         color: var(--ueca-ink-dim); }
+
+/* ---- solid: the intent at full strength, for the one row that must shout ---- */
+.ueca-status-label-solid { color: var(--ueca-ink-on-accent); }
+.ueca-status-label-solid.ueca-status-label-success { background-color: var(--ueca-success); }
+.ueca-status-label-solid.ueca-status-label-info    { background-color: var(--ueca-info); }
+.ueca-status-label-solid.ueca-status-label-warning { background-color: var(--ueca-warning); }
+.ueca-status-label-solid.ueca-status-label-error   { background-color: var(--ueca-error); }
+.ueca-status-label-solid.ueca-status-label-primary { background-color: var(--ueca-accent); }
+.ueca-status-label-solid.ueca-status-label-none    { background-color: var(--ueca-ink-dim); }
+
+/* ---- bare: no chrome at all — a dot plus text, for dense tables ---- */
+.ueca-status-label-bare {
+    background-color: transparent;
+    padding: 0;
+    /* Default equals the .ueca-caption size the chip already wears; a theme may step it up to its
+       table text size. */
+    font-size: var(--ueca-status-bare-font, var(--ueca-text-sm));
+}
+
+/* Themes may pin the bare label's TEXT to a fixed ink while the dot keeps carrying the intent —
+   a green dot beside a body-ink "Active", say. Default inherits the intent colour. */
+.ueca-status-label-bare .ueca-status-label-text { color: var(--ueca-status-bare-label, inherit); }
+.ueca-status-label-bare.ueca-status-label-success { color: var(--ueca-success-ink); }
+.ueca-status-label-bare.ueca-status-label-info    { color: var(--ueca-info-ink); }
+.ueca-status-label-bare.ueca-status-label-warning { color: var(--ueca-warning-ink); }
+.ueca-status-label-bare.ueca-status-label-error   { color: var(--ueca-error-ink); }
+.ueca-status-label-bare.ueca-status-label-primary { color: var(--ueca-primary-ink); }
+.ueca-status-label-bare.ueca-status-label-none    { color: var(--ueca-ink-dim); }
+/* FieldLabel — a field label plus a dimmed qualifier. This renders INSIDE the input's own
+   <label className="… ueca-label">, so type is already set there; only the gap and the qualifier's
+   ink belong here. */
+
+/* Centred rather than baseline-aligned: the hint slot holds an icon, which has no text baseline to
+   sit on and would hang low. Label and qualifier are the same size, so the two agree anyway. */
+.ueca-field-label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ueca-space-tiny);
+}
+
+/* The qualifier is the same type as the label, one step dimmer — never smaller. A theme whose
+   qualifier wears its placeholder ink rather than --ueca-ink-dim sets the token accordingly. */
+.ueca-field-label-secondary {
+    color: var(--ueca-field-label-secondary-ink, var(--ueca-ink-dim));
+    text-transform: none;
+    letter-spacing: normal;
+}
+/* FieldHint — the "i" chip beside a control. Colour comes from the Icon's palette prop; what lives
+   here is only the box that carries the tooltip handlers and the focus ring. */
+
+.ueca-field-hint {
+    display: inline-flex;
+    align-items: center;
+    cursor: help;
+    border-radius: var(--ueca-radius-circle);
+    outline: none;
+}
+
+/* The pattern the rest of the app was moved to: tabIndex + :focus-visible + a ring. Only the token
+   changed — --ueca-focus is a 30% wash and measures 1.4:1, below the 3:1 a focus ring needs. */
+.ueca-field-hint:focus-visible {
+    box-shadow: 0 0 0 var(--ueca-stroke-emphasis) var(--ueca-focus-ring);
+}
+/* Icon — a fixed square that sizes from font-size, so every source (an inline SVG, an image)
+   occupies exactly the same box at a given token step. */
+
+.ueca-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1em;
+    height: 1em;
+    flex: none;         /* never let a flex parent squash an icon */
+    line-height: 1;
+}
+
+.ueca-icon svg,
+.ueca-icon img {
+    display: block;
+    width: 1em;
+    height: 1em;
+}
+
+/* An image source keeps its aspect ratio inside the square rather than being stretched to it. */
+.ueca-icon-image {
+    object-fit: contain;
+}
+/* Timings for a continuous indicator. No --ueca-motion-* token fits: that scale stops at 320ms because it
+   is for UI transitions, and the whole family is zeroed under prefers-reduced-motion — which would
+   freeze a busy indicator instead of calming it. Hence local properties, deliberately not named
+   --ueca-motion-*. */
+.ueca-spinner {
+    --ueca-spinner-cycle: 1.4s;
+    --ueca-spinner-value-transition: 300ms;
+}
+
+@keyframes ueca-spinner-rotate {
+    100% {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes ueca-spinner-dash {
+    0% {
+        stroke-dasharray: 1px, 200px;
+        stroke-dashoffset: 0;
+    }
+
+    50% {
+        stroke-dasharray: 100px, 200px;
+        stroke-dashoffset: -15px;
+    }
+
+    100% {
+        stroke-dasharray: 100px, 200px;
+        stroke-dashoffset: -125px;
+    }
+}
+
+.ueca-spinner-svg.ueca-indeterminate {
+    animation: ueca-spinner-rotate var(--ueca-spinner-cycle) linear infinite;
+}
+
+.ueca-spinner-track.ueca-indeterminate {
+    animation: ueca-spinner-dash var(--ueca-spinner-cycle) var(--ueca-ease-in-out) infinite;
+}
+
+.ueca-spinner-track.ueca-determinate {
+    transition: stroke-dashoffset var(--ueca-spinner-value-transition);
+}
+/* ProgressBar. Per-instance accent via --ueca-progressbar-color (the `color` prop). */
+
+.ueca-progressbar {
+    display: flex;
+    align-items: center;
+    gap: var(--ueca-space-default);
+    width: 100%;
+}
+
+.ueca-progressbar-track {
+    flex: 1;
+    height: 8px;
+    border-radius: var(--ueca-radius-pill);
+    background-color: var(--ueca-surface-2);
+    border: var(--ueca-hairline) solid var(--ueca-border);
+    overflow: hidden;
+    position: relative;
+}
+
+.ueca-progressbar-fill {
+    height: 100%;
+    border-radius: inherit;
+    background-color: var(--ueca-progressbar-color, var(--ueca-accent));
+    transition: width var(--ueca-motion-base) var(--ueca-ease);
+}
+
+.ueca-progressbar-track.ueca-indeterminate .ueca-progressbar-fill {
+    position: absolute;
+    width: 40%;
+    animation: progressbar-sweep 1.2s var(--ueca-ease) infinite;
+}
+
+@keyframes progressbar-sweep {
+    0% {
+        left: -40%;
+    }
+    100% {
+        left: 100%;
+    }
+}
+
+.ueca-progressbar-label {
+    font-family: var(--ueca-font-ui);
+    font-size: var(--ueca-text-sm);
+    color: var(--ueca-ink-dim);
+    min-width: 5ch;
+    text-align: right;
+}
+/* Meter. The fill is the intent's own colour; the track is a light step of it (a wash over the
+   surface), so a warning volume reads as a warning end to end. */
+
+.ueca-meter {
+    --ueca-meter-fill: var(--ueca-chart-line);
+    /* The bar's thickness — geometry, not a step on any scale. */
+    height: 6px;
+    border-radius: var(--ueca-radius-pill);
+    background-color: color-mix(in srgb, var(--ueca-meter-fill) 18%, var(--ueca-surface));
+    overflow: hidden;
+}
+
+.ueca-meter-fill {
+    height: 100%;
+    border-radius: inherit;
+    background-color: var(--ueca-meter-fill);
+    transition: width var(--ueca-motion-base) var(--ueca-ease);
+}
+
+.ueca-meter-success { --ueca-meter-fill: var(--ueca-success); }
+.ueca-meter-info    { --ueca-meter-fill: var(--ueca-chart-line); }
+.ueca-meter-warning { --ueca-meter-fill: var(--ueca-warning); }
+.ueca-meter-error   { --ueca-meter-fill: var(--ueca-error); }
+.ueca-meter-primary { --ueca-meter-fill: var(--ueca-accent); }
+.ueca-meter-none    { --ueca-meter-fill: var(--ueca-ink-disabled); }
+/* SegmentBar. Touching parts are separated by a gap in the surface colour, never by a stroke drawn
+   round them, and the empty track shows as a neutral wash. */
+
+.ueca-segment-bar {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ueca-space-default);
+    min-width: 0;
+}
+
+.ueca-segment-bar-track {
+    display: flex;
+    gap: var(--ueca-stroke-emphasis);
+    /* The bar's thickness — geometry, not a step on any scale. */
+    height: 12px;
+    border-radius: var(--ueca-radius-pill);
+    background-color: var(--ueca-chart-gap);
+    overflow: hidden;
+}
+
+.ueca-segment-bar-segment {
+    flex-basis: 0;
+    min-width: var(--ueca-space-tiny);
+}
+
+.ueca-segment-bar-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ueca-space-tiny) var(--ueca-space-small);
+    font-size: var(--ueca-text-md);
+    color: var(--ueca-ink);
+}
+
+.ueca-segment-bar-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ueca-space-tiny);
+    white-space: nowrap;
+}
+
+.ueca-segment-bar-swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: var(--ueca-radius-xs);
+}
+
+.ueca-segment-bar-count {
+    font-weight: var(--ueca-weight-semibold);
+    font-variant-numeric: tabular-nums;
+    margin-left: var(--ueca-space-tiny);
+}
+
+.ueca-segment-bar-success { background-color: var(--ueca-success); }
+.ueca-segment-bar-info    { background-color: var(--ueca-info); }
+.ueca-segment-bar-warning { background-color: var(--ueca-warning); }
+.ueca-segment-bar-error   { background-color: var(--ueca-error); }
+.ueca-segment-bar-primary { background-color: var(--ueca-accent); }
+.ueca-segment-bar-none    { background-color: var(--ueca-ink-disabled); }
+/* AvailabilityBar. The bucket geometry (2px bars on a 1px gap, 12px tall) keeps 24 hours inside
+   ~70px, so a service row can carry it beside its state. */
+
+.ueca-availability {
+    display: inline-flex;
+    align-items: center;
+    gap: 1px;
+    flex: none;
+    border-radius: var(--ueca-radius-xs);
+}
+
+.ueca-availability:focus-visible {
+    outline: var(--ueca-stroke-emphasis) solid var(--ueca-focus-ring);
+    outline-offset: 2px;
+}
+
+.ueca-availability-bucket {
+    width: 2px;
+    height: 12px;
+    border-radius: 1px;
+}
+
+.ueca-availability-up        { background-color: var(--ueca-success); }
+.ueca-availability-partial   { background-color: var(--ueca-warning); }
+.ueca-availability-down      { background-color: var(--ueca-error); }
+.ueca-availability-unchecked { background-color: var(--ueca-border); }
+/* HealthIndicator. The face's outline and features take the status ramp's readable ink, and its disc
+   is washed in the pure status colour: the features stay legible on a light surface, where the pure
+   warning colour alone measures about 2:1. The disc is the face glyph's first element (icons.tsx). */
+
+.ueca-health-indicator {
+    display: flex;
+    align-items: center;
+    gap: var(--ueca-space-small);
+    min-width: 0;
+}
+
+.ueca-health-indicator-face {
+    flex: none;
+    line-height: 1;
+}
+
+.ueca-health-indicator-face svg > circle:first-child {
+    fill: color-mix(in srgb, var(--ueca-health-indicator-disc) 40%, transparent);
+}
+
+.ueca-health-indicator-ok .ueca-health-indicator-face {
+    color: var(--ueca-success-ink);
+    --ueca-health-indicator-disc: var(--ueca-success);
+}
+
+.ueca-health-indicator-warning .ueca-health-indicator-face {
+    color: var(--ueca-warning-ink);
+    --ueca-health-indicator-disc: var(--ueca-warning);
+}
+
+.ueca-health-indicator-critical .ueca-health-indicator-face {
+    color: var(--ueca-error-ink);
+    --ueca-health-indicator-disc: var(--ueca-error);
+}
+
+.ueca-health-indicator-unknown .ueca-health-indicator-face {
+    color: var(--ueca-ink-dim);
+    --ueca-health-indicator-disc: var(--ueca-ink-disabled);
+}
+
+.ueca-health-indicator-text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ueca-space-tiny);
+    min-width: 0;
+}
+
+.ueca-health-indicator-label {
+    font-weight: var(--ueca-weight-semibold);
+    line-height: var(--ueca-leading-tight);
+    color: var(--ueca-ink);
+}
+
+.ueca-health-indicator-large .ueca-health-indicator-label {
+    font-size: var(--ueca-text-3xl);
+}
+
+.ueca-health-indicator-medium .ueca-health-indicator-label {
+    font-size: var(--ueca-text-xl);
+}
+
+.ueca-health-indicator-detail {
+    font-size: var(--ueca-text-md);
+    color: var(--ueca-ink);
+}
+/* Button — the app-wide button style. Every default below is the template's own look, and every
+   one of them is theme-overridable through the tokens named in the block that follows.
+   Per-instance accent can be overridden via the --ueca-button-color CSS var (set from the `color` prop). */
+
+.ueca-button {
+    /* theme tokens (see src/themes.css). --ueca-btn-outline-line is a PRIMARY outlined button's border
+       (e.g. a theme's accent); --ueca-btn-text-ink pins the label ink, for a theme whose button text is
+       not its body ink.
+       A button given its own `color` outlines and hovers in THAT colour whatever the theme says.
+       --ueca-button-color is read here, on the button, and never through a :root token: a :root
+       var(--ueca-button-color) resolves at :root, where no button has set it. IconButton reads its
+       --ueca-icon-button-color the same way. */
+    --ueca-btn-bg: var(--ueca-glass);
+    --ueca-btn-line: var(--ueca-button-color, var(--ueca-btn-outline-line, var(--ueca-border)));
+    --ueca-btn-ink: var(--ueca-btn-text-ink, var(--ueca-ink));
+    --ueca-btn-accent: var(--ueca-button-color, var(--ueca-accent));
+    --ueca-btn-accent-dim: var(--ueca-button-color, var(--ueca-accent-dim));
+    --ueca-btn-ink-on-accent: var(--ueca-ink-on-accent);
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ueca-space-default);
+    border: var(--ueca-hairline) solid transparent;
+    /* --ueca-btn-* tokens are theme-overridable; defaults are the app's designed look (themes.css) */
+    border-radius: var(--ueca-btn-radius, var(--ueca-radius-lg));
+    font-family: var(--ueca-font-ui);
+    font-weight: var(--ueca-btn-weight, var(--ueca-weight-bold));
+    /* NOT .ueca-label: a button is tracked one step tighter than the micro-label, and its
+       font-size varies per size variant below. */
+    letter-spacing: var(--ueca-btn-tracking, var(--ueca-tracking-wider));
+    text-transform: var(--ueca-btn-case, uppercase);
+    cursor: pointer;
+    /* NAMED, never `all` — `all` animates outline-color from currentColor, which flashes the focus
+       ring in the body ink before it settles. See the note in checkbox.css. */
+    transition: background-color var(--ueca-motion-base) var(--ueca-ease),
+        border-color var(--ueca-motion-base) var(--ueca-ease),
+        color var(--ueca-motion-base) var(--ueca-ease),
+        box-shadow var(--ueca-motion-base) var(--ueca-ease);
+    white-space: nowrap;
+    outline: none;
+    position: relative;
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+}
+
+/* The replacement for the `outline: none` above — which previously had none, leaving every Button
+   in the app with NO focus indicator at all: measured on a tab-focused Button as outline none,
+   box-shadow none, transparent border and background. That is a WCAG 2.4.7 failure on the app's
+   most-used control, and one rule fixes every instance (CRUD toolbar, dialog and drawer footers,
+   the toolButtons shorthands).
+   :focus-visible, so a pointer click still shows nothing and the existing look is unchanged for a
+   mouse user. */
+.ueca-button:focus-visible {
+    outline: var(--ueca-stroke-emphasis) solid var(--ueca-focus-ring);
+    outline-offset: 2px;
+}
+
+.ueca-button:disabled {
+    cursor: not-allowed;
+    opacity: var(--ueca-btn-disabled-opacity, 0.32);
+    filter: var(--ueca-btn-disabled-filter, saturate(0.4));
+}
+
+/* A theme that PAINTS its disabled state rather than fading it sets these three (and neutralises
+   the opacity/filter above) — a solid grey fill with a grey outline and grey text, say, which
+   fading an accent outline cannot produce. Every variant takes it, except that a text button keeps
+   no fill or border, only the ink.
+   Painting only the outlined variant left a disabled contained button a full accent fill.
+   Defaults resolve to each variant's own colours, so a theme that says nothing sees no change. */
+.ueca-button-outlined:disabled {
+    background-color: var(--ueca-btn-disabled-bg, var(--ueca-btn-bg));
+    color: var(--ueca-btn-disabled-ink, var(--ueca-btn-ink));
+    border-color: var(--ueca-btn-disabled-line, var(--ueca-btn-line));
+}
+
+.ueca-button-contained:disabled {
+    background-color: var(--ueca-btn-disabled-bg, var(--ueca-btn-accent));
+    color: var(--ueca-btn-disabled-ink, var(--ueca-btn-ink-on-accent));
+    border-color: var(--ueca-btn-disabled-line, var(--ueca-btn-accent));
+}
+
+.ueca-button-text:disabled {
+    color: var(--ueca-btn-disabled-ink, var(--ueca-btn-ink));
+}
+
+/* Size variants — heights come from the shared control ladder so a Button and an IconButton of the
+   same size line up in a toolbar. These were 30/36/44 against IconButton's 32/40/48. */
+/* Horizontal padding only. Vertical padding plus the border used to overflow min-height on the
+   small and large rungs, so a Button rendered 34 and 53 where the ladder says 32 and 48 — and sat
+   2px and 5px taller than the IconButton it is supposed to line up with in a toolbar. The rung now
+   sets the height outright; `align-items: center` (base rule) does the centring padding was doing. */
+/* The 24px rung exists because a dialog's answers sit one step below a toolbar's buttons, and
+   because it is the rung IconButton already had, so a Button and an IconButton still line up at
+   every size. There is no type step below --ueca-text-2xs, so the default shares the small rung's size
+   and differs in height and padding alone. */
+.ueca-button-xsmall {
+    padding: 0 var(--ueca-btn-pad-x-xs, var(--ueca-space-default));
+    font-size: var(--ueca-btn-font-xs, var(--ueca-text-2xs));
+    min-height: var(--ueca-control-h-xs);
+}
+
+.ueca-button-small {
+    padding: 0 var(--ueca-btn-pad-x-sm, var(--ueca-space-default));
+    font-size: var(--ueca-btn-font-sm, var(--ueca-text-2xs));
+    min-height: var(--ueca-control-h-sm);
+}
+
+.ueca-button-medium {
+    padding: 0 var(--ueca-btn-pad-x-md, var(--ueca-space-small));
+    font-size: var(--ueca-btn-font-md, var(--ueca-text-xs));
+    min-height: var(--ueca-control-h-md);
+}
+
+.ueca-button-large {
+    padding: 0 var(--ueca-btn-pad-x-lg, var(--ueca-space-medium));
+    font-size: var(--ueca-btn-font-lg, var(--ueca-text-sm));
+    min-height: var(--ueca-control-h-lg);
+}
+
+/* Text variant — minimal, accent on hover */
+.ueca-button-text {
+    background-color: transparent;
+    color: var(--ueca-btn-ink);
+    border-color: transparent;
+}
+
+.ueca-button-text:hover:not(:disabled) {
+    color: var(--ueca-btn-accent);
+    background-color: var(--ueca-hover);
+}
+
+.ueca-button-text:active:not(:disabled) {
+    background-color: var(--ueca-active);
+}
+
+/* Outlined variant — the default "chip" look */
+.ueca-button-outlined {
+    background-color: var(--ueca-btn-bg);
+    color: var(--ueca-btn-ink);
+    border-color: var(--ueca-btn-line);
+}
+
+.ueca-button-outlined:hover:not(:disabled) {
+    color: var(--ueca-btn-accent);
+    border-color: var(--ueca-btn-accent-dim);
+}
+
+.ueca-button-outlined:active:not(:disabled) {
+    background-color: var(--ueca-hover);
+}
+
+/* Contained variant — solid lime call-to-action (the dropcard "Choose file") */
+.ueca-button-contained {
+    background-color: var(--ueca-btn-accent);
+    color: var(--ueca-btn-ink-on-accent);
+    border-color: var(--ueca-btn-accent);
+}
+
+.ueca-button-contained:hover:not(:disabled) {
+    filter: brightness(1.08);
+}
+
+.ueca-button-contained:active:not(:disabled) {
+    filter: brightness(0.96);
+}
+
+/* Selected / "on" toggle state — accent border + text + inset glow (rail toggles) */
+.ueca-button-selected.ueca-button-outlined,
+.ueca-button-selected.ueca-button-text {
+    border-color: var(--ueca-btn-accent);
+    color: var(--ueca-btn-accent);
+    box-shadow: inset 0 0 0 1px var(--ueca-focus);
+}
+
+/* Icon styles */
+.ueca-button-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    /* Relative on purpose: the glyph scales with whatever size variant the button is. */
+    font-size: 1.2em;
+}
+
+/* An icon in a bordered/borderless button can carry the ACCENT while the label stays body ink, so
+   "Add new" can pair a plain label with an accent plus. --ueca-btn-outline-icon-ink is that PRIMARY
+   glyph; a button with its own `color` puts the glyph in it, read from --ueca-button-color here for the
+   reason in the token block above — through the :root token alone, Delete's trash can wore the
+   theme accent. With neither, the icon follows its label.
+   `:not(:disabled)` is load-bearing: without it a disabled button keeps a vivid accent glyph beside
+   its greyed-out label. */
+.ueca-button-outlined:not(:disabled) .ueca-button-icon,
+.ueca-button-text:not(:disabled) .ueca-button-icon {
+    color: var(--ueca-button-color, var(--ueca-btn-outline-icon-ink, inherit));
+}
+
+.ueca-button-start-icon {
+    margin-left: -2px;
+}
+
+.ueca-button-end-icon {
+    margin-right: -2px;
+}
+
+/* Full width */
+.ueca-button-fullwidth {
+    width: 100%;
+}
+/* IconButton — the app-wide icon-button style (muted icon, accent/ink on hover).
+   Per-instance accent overridable via the --ueca-icon-button-color CSS var (set from the `color` prop). */
+
+.ueca-icon-button {
+    --ueca-icon-btn-muted: var(--ueca-ink-disabled);
+    --ueca-icon-btn-ink: var(--ueca-ink);
+    --ueca-icon-btn-accent: var(--ueca-icon-button-color, var(--ueca-accent));
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: var(--ueca-radius-md);
+    background-color: transparent;
+    color: var(--ueca-icon-button-color, var(--ueca-icon-btn-muted));
+    cursor: pointer;
+    /* NAMED, never `all` — see the note in checkbox.css. */
+    transition: background-color var(--ueca-motion-fast) var(--ueca-ease),
+        border-color var(--ueca-motion-fast) var(--ueca-ease),
+        color var(--ueca-motion-fast) var(--ueca-ease),
+        box-shadow var(--ueca-motion-fast) var(--ueca-ease);
+    outline: none;
+    padding: 0;
+}
+
+/* The replacement for the `outline: none` above. Covers the dialog and drawer close ×, the CRUD
+   toolbar's Add new / Refresh, the screen overflow menu, and a table row's actions — none of which
+   had any focus indicator. The 1px offset (rather than the Button's 2px) keeps the ring off the
+   neighbouring square in the dense toolbar and off the row-action chip's edge. */
+.ueca-icon-button:focus-visible {
+    outline: var(--ueca-stroke-emphasis) solid var(--ueca-focus-ring);
+    outline-offset: 1px;
+}
+
+.ueca-icon-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+}
+
+.ueca-icon-button:hover:not(:disabled) {
+    background-color: var(--ueca-ink-hover);
+    color: var(--ueca-icon-button-color, var(--ueca-icon-btn-ink));
+}
+
+.ueca-icon-button:active:not(:disabled) {
+    background-color: var(--ueca-active);
+    color: var(--ueca-icon-btn-accent);
+}
+
+/* Size variants — the button square comes from the shared control ladder, the glyph from the icon
+   ladder, so both stay in step with Button and with every other icon in the app. */
+.ueca-icon-button-xsmall {
+    width: var(--ueca-control-h-xs);
+    height: var(--ueca-control-h-xs);
+}
+
+.ueca-icon-button-xsmall svg {
+    width: var(--ueca-icon-sm);
+    height: var(--ueca-icon-sm);
+}
+
+.ueca-icon-button-small {
+    width: var(--ueca-control-h-sm);
+    height: var(--ueca-control-h-sm);
+}
+
+.ueca-icon-button-small svg {
+    width: var(--ueca-icon-md);
+    height: var(--ueca-icon-md);
+}
+
+.ueca-icon-button-medium {
+    width: var(--ueca-control-h-md);
+    height: var(--ueca-control-h-md);
+}
+
+.ueca-icon-button-medium svg {
+    width: var(--ueca-icon-xl);
+    height: var(--ueca-icon-xl);
+}
+
+.ueca-icon-button-large {
+    width: var(--ueca-control-h-lg);
+    height: var(--ueca-control-h-lg);
+}
+
+.ueca-icon-button-large svg {
+    width: var(--ueca-icon-2xl);
+    height: var(--ueca-icon-2xl);
+}
+
+/* ---- chromed: icon buttons that sit ON a surface rather than floating in content ---- */
+
+/* The screen toolbar and a table row's action cluster want the same chrome (a theme might make
+   both outlined-primary squares). Applied by an ANCESTOR carrying .ueca-chromed-icon-buttons, so
+   the two contexts share one definition instead of a copy each; the copies had already drifted
+   apart once, and a precedence fix had to be made twice.
+   Every default repeats the bare icon-button look, so only a theme that sets --ueca-chrome-btn-* changes
+   anything. SIZE is deliberately absent: a toolbar button and a row action are different sizes, and
+   each context owns that itself. */
+.ueca-chromed-icon-buttons .ueca-icon-button {
+    border: var(--ueca-chrome-btn-border, none);
+    border-radius: var(--ueca-chrome-btn-radius, var(--ueca-radius-md));
+    background-color: var(--ueca-chrome-btn-bg, transparent);
+    /* The per-instance `color` prop stays ABOVE the theme token, matching the base rule above — a
+       theme supplies the default ink, it does not overrule a button that asked to be red. */
+    color: var(--ueca-icon-button-color, var(--ueca-chrome-btn-ink, var(--ueca-icon-btn-muted)));
+}
+
+/* The border follows the ink by default, so a theme that darkens --ueca-chrome-btn-hover-ink gets the
+   outline darkening with it and needs one token, not two. Harmless where no --ueca-chrome-btn-border is
+   set: the border-style is `none` there, so a colour cannot show. */
+.ueca-chromed-icon-buttons .ueca-icon-button:hover:not(:disabled) {
+    background-color: var(--ueca-chrome-btn-hover-bg, var(--ueca-ink-hover));
+    border-color: var(--ueca-chrome-btn-hover-line, currentColor);
+    color: var(--ueca-icon-button-color, var(--ueca-chrome-btn-hover-ink, var(--ueca-icon-btn-ink)));
+}
+/* TextField. Per-instance accent via --ueca-textfield-color (the `color` prop). The FRAME carries the
+   field chrome (:focus-within) so adornments live inside it; the input is borderless. */
+
+.ueca-textfield {
+    --ueca-tf-bg: var(--ueca-surface-2);
+    /* --ueca-input-line lets a theme give fields a stronger hairline than the generic --ueca-border, e.g. an
+       outline a good deal darker than its layout borders. */
+    --ueca-tf-line: var(--ueca-input-line, var(--ueca-border));
+    --ueca-tf-ink: var(--ueca-ink);
+    --ueca-tf-muted: var(--ueca-ink-disabled);
+    --ueca-tf-accent: var(--ueca-textfield-color, var(--ueca-accent));
+    --ueca-tf-accent-dim: var(--ueca-accent-dim);
+    /* The hover/focus outline, separate from --ueca-tf-accent-dim because a theme may want the field to
+       answer in a different accent step than a pressed button. */
+    --ueca-tf-line-active: var(--ueca-input-line-active, var(--ueca-tf-accent-dim));
+    --ueca-tf-error: var(--ueca-error);
+
+    display: inline-flex;
+    flex-direction: column;
+    gap: var(--ueca-space-tiny);
+    font-family: var(--ueca-font-ui);
+    position: relative;
+    min-width: 200px;
+}
+
+.ueca-textfield-fullwidth {
+    display: flex;
+    width: 100%;
+}
+
+/* Label — type comes from .ueca-label (applied alongside in the TSX); only colour
+   and spacing are this component's business. */
+/* No margin-bottom: the field's own column gap already puts 4px under the label, and adding one
+   here doubled it. */
+.ueca-textfield-label {
+    color: var(--ueca-label-ink, var(--ueca-tf-accent-dim));
+}
+
+/* Leads the label, so the gap goes after it. */
+.ueca-textfield-required {
+    color: var(--ueca-tf-error);
+    margin-right: var(--ueca-space-tiny);
+}
+
+/* Height comes off the control ladder rather than from the input's own padding, so a theme can put
+   fields on the rung its design uses — 32px, say, one step down from the template's 40px. */
+.ueca-textfield-frame {
+    display: flex;
+    align-items: center;
+    min-height: var(--ueca-input-height, var(--ueca-control-h-md));
+    border: var(--ueca-hairline) solid var(--ueca-tf-line);
+    border-radius: var(--ueca-input-radius, var(--ueca-radius-md));
+    background-color: var(--ueca-tf-bg);
+    /* NAMED, never `all` — see the note in checkbox.css. */
+    transition: background-color var(--ueca-motion-base) var(--ueca-ease),
+        border-color var(--ueca-motion-base) var(--ueca-ease),
+        box-shadow var(--ueca-motion-base) var(--ueca-ease);
+}
+
+.ueca-textfield:not(.ueca-textfield-disabled) .ueca-textfield-frame:hover {
+    border-color: var(--ueca-tf-line-active);
+}
+
+/* A theme can give focus an outline AND a soft glow; hover gets the outline only. */
+.ueca-textfield-frame:focus-within {
+    border-color: var(--ueca-tf-line-active);
+    box-shadow: var(--ueca-input-focus-shadow, none);
+}
+
+/* Type is token-driven so a theme can set the voice of every field at once: the template's default
+   is a mono micro-face, while a theme's fields may be plain UI type. Same mechanism as --ueca-label-* in
+   tokens.css. */
+.ueca-textfield-input {
+    font-family: var(--ueca-input-font, var(--ueca-font-mono));
+    font-size: var(--ueca-input-size, var(--ueca-text-2xs));
+    line-height: var(--ueca-leading-snug);
+    /* The frame owns the height and centres its content, so a theme that pins a rung wants the
+       vertical padding gone — otherwise the padding fights the min-height. */
+    padding: var(--ueca-input-padding, var(--ueca-space-default));
+    border: none;
+    border-radius: inherit;
+    outline: none;
+    background-color: transparent;
+    color: var(--ueca-tf-ink);
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+/* A textarea sets its own height, and needs the vertical padding a single-line field drops. */
+.ueca-textfield-textarea {
+    resize: vertical;
+    min-height: 80px;
+    padding: var(--ueca-space-default);
+}
+
+/* `fill`: the field takes the height its parent hands it rather than sizing to `rows`. min-height:0
+   at both levels because a flex item defaults to min-height:auto and would refuse to shrink below
+   the textarea's own 80px floor. */
+.ueca-textfield-fill {
+    flex: 1;
+    min-height: 0;
+}
+
+.ueca-textfield-fill .ueca-textfield-frame {
+    flex: 1;
+    min-height: 0;
+}
+
+/* No drag handle on a filled field. The parent dictates the height here, so dragging could only
+   shrink the textarea INSIDE a frame that stays put — a mismatched inner box, and never larger.
+   A plain multiline field keeps its handle, because there the textarea IS the control. */
+.ueca-textfield-fill .ueca-textfield-textarea {
+    height: 100%;
+    resize: none;
+}
+
+.ueca-textfield-input::placeholder {
+    color: var(--ueca-tf-muted);
+}
+
+/* Paint over Chrome's autofill wash with the frame's own colours. Declare NOTHING about type here:
+   `font: inherit` reaches the FRAME, which sits a step larger than the input, so an autofilled
+   field jumped 14px -> 16px the moment it was hovered. Leaving type undeclared keeps whatever the
+   field normally uses, which is the point. */
+.ueca-textfield-input:-webkit-autofill,
+.ueca-textfield-input:-webkit-autofill:hover,
+.ueca-textfield-input:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 1000px var(--ueca-tf-bg) inset;
+    -webkit-text-fill-color: var(--ueca-tf-ink);
+    caret-color: var(--ueca-tf-ink);
+}
+
+.ueca-textfield-input:disabled {
+    cursor: not-allowed;
+    color: var(--ueca-tf-muted);
+}
+
+/* Read-only is NOT disabled: the field is filled to say "not yours to edit right now", but the
+   value stays in full ink so it can still be read. Disabled dims the text as well. */
+.ueca-textfield-readonly .ueca-textfield-frame {
+    background-color: var(--ueca-input-readonly-bg, var(--ueca-bg));
+}
+
+.ueca-textfield-readonly .ueca-textfield-input {
+    cursor: default;
+}
+
+/* A read-only field is inert to the POINTER — hovering must not suggest you may type here.
+   FOCUS is a different question, and it answers exactly as an editable field does: the app has one
+   vocabulary for "the keyboard is here" (accent border + glow), and giving read-only fields a
+   second one — a hard ring — made them the odd control out on any screen that toggles between
+   view and edit. What still says "read-only" is the filled ground, not the focus treatment.
+   `:not(:focus-within)` so a field that is hovered AND focused keeps the glow. */
+.ueca-textfield-readonly .ueca-textfield-frame:hover:not(:focus-within) {
+    border-color: var(--ueca-tf-line);
+    box-shadow: none;
+}
+
+.ueca-textfield-adornment {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    color: var(--ueca-tf-muted);
+}
+
+.ueca-textfield-adornment-start {
+    padding-left: var(--ueca-space-default);
+}
+
+.ueca-textfield-adornment-end {
+    padding-right: var(--ueca-space-default);
+}
+
+.ueca-textfield-reveal {
+    background: none;
+    border: none;
+    outline: none;
+    padding: 0 var(--ueca-space-default) 0 0;
+    cursor: pointer;
+    color: var(--ueca-ink-dim);
+    transition: color var(--ueca-motion-base) var(--ueca-ease);
+}
+
+.ueca-textfield-reveal:hover:not(:disabled),
+.ueca-textfield-reveal:focus-visible {
+    color: var(--ueca-tf-ink);
+}
+
+/* The group above is colour-only and byte-identical to :hover, so focus was indistinguishable from
+   a pointer resting on the eye — and this is a tab stop the moment a password field is focused.
+   Inset, because it sits flush inside the field frame and an outward ring would cross the border. */
+.ueca-textfield-reveal:focus-visible {
+    box-shadow: inset 0 0 0 var(--ueca-stroke-emphasis) var(--ueca-focus-ring);
+    border-radius: var(--ueca-radius-sm);
+}
+
+.ueca-textfield-reveal:disabled {
+    cursor: not-allowed;
+}
+
+/* Filled variant */
+.ueca-textfield-filled .ueca-textfield-frame {
+    border: none;
+    border-bottom: var(--ueca-hairline) solid var(--ueca-tf-line);
+    border-radius: var(--ueca-radius-md) var(--ueca-radius-md) 0 0;
+    background-color: var(--ueca-ink-hover);
+}
+
+.ueca-textfield-filled:not(.ueca-textfield-disabled) .ueca-textfield-frame:hover {
+    background-color: var(--ueca-hover);
+}
+
+.ueca-textfield-filled .ueca-textfield-frame:focus-within {
+    border-bottom-color: var(--ueca-tf-line-active);
+}
+
+/* Standard variant */
+.ueca-textfield-standard .ueca-textfield-frame {
+    border: none;
+    border-bottom: var(--ueca-hairline) solid var(--ueca-tf-line);
+    border-radius: 0;
+    background-color: transparent;
+}
+
+.ueca-textfield-standard .ueca-textfield-input {
+    padding: var(--ueca-space-default) 0;
+}
+
+.ueca-textfield-standard:not(.ueca-textfield-disabled) .ueca-textfield-frame:hover {
+    border-bottom-color: var(--ueca-tf-line-active);
+}
+
+.ueca-textfield-standard .ueca-textfield-frame:focus-within {
+    border-bottom-color: var(--ueca-tf-line-active);
+}
+
+/* Error state */
+.ueca-textfield-error .ueca-textfield-label {
+    color: var(--ueca-tf-error);
+}
+
+.ueca-textfield-error .ueca-textfield-frame,
+.ueca-textfield-error:not(.ueca-textfield-disabled) .ueca-textfield-frame:hover {
+    border-color: var(--ueca-tf-error);
+    border-bottom-color: var(--ueca-tf-error);
+    box-shadow: none;
+}
+
+/* Focused AND invalid: the border stays the error colour — that is the whole point of the state —
+   and the glow comes back, so focus says the same thing here as everywhere else. The glow is
+   restated rather than taken from --ueca-input-focus-shadow because a box-shadow's colour cannot be
+   swapped without its geometry; the geometry mirrors that token deliberately. */
+.ueca-textfield-error .ueca-textfield-frame:focus-within {
+    border-color: var(--ueca-tf-error);
+    border-bottom-color: var(--ueca-tf-error);
+    box-shadow: 0 1px 4px color-mix(in srgb, var(--ueca-tf-error) 30%, transparent);
+}
+
+/* Helper text */
+/* The same helper type every input uses. --ueca-ink-dim, not the placeholder's --ueca-tf-muted: helper text
+   is content someone has to read, and the placeholder grey sits near 2.4:1 on a light surface. */
+.ueca-textfield-helper-text {
+    font-family: var(--ueca-font-ui);
+    font-size: var(--ueca-text-sm);
+    line-height: var(--ueca-leading-snug);
+    color: var(--ueca-ink-dim);
+}
+
+.ueca-textfield-helper-text-error {
+    color: var(--ueca-tf-error);
+}
+
+/* Disabled state */
+/* A disabled field fades by default. A theme can instead keep the label in full ink and wash the
+   ground, dimming only the value. */
+.ueca-textfield-disabled .ueca-textfield-label {
+    color: var(--ueca-input-disabled-label-ink, var(--ueca-tf-muted));
+}
+
+.ueca-textfield-disabled .ueca-textfield-frame {
+    opacity: var(--ueca-input-disabled-opacity, .4);
+    background-color: var(--ueca-input-disabled-bg, var(--ueca-tf-bg));
+    cursor: not-allowed;
+}
+/* NumberField — the wrapper defers everything to the inner TextField; only the spin column is its
+   own chrome. */
+
+.ueca-numberfield {
+    display: inline-flex;
+}
+
+.ueca-numberfield-fullwidth {
+    display: flex;
+    width: 100%;
+}
+
+.ueca-numberfield-spin {
+    display: inline-flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.ueca-numberfield-spin-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: none;
+    border: none;
+    outline: none;
+    padding: 0 2px;
+    cursor: pointer;
+    color: var(--ueca-ink-dim);
+    line-height: 1;
+    transition: color var(--ueca-motion-base) var(--ueca-ease);
+}
+
+.ueca-numberfield-spin-button:hover:not(:disabled) {
+    color: var(--ueca-ink);
+}
+
+/* The `outline: none` above is what keeps a spin click from ringing the arrow, and these are
+   tabIndex={-1} (numberField.tsx:126, :136) — deliberately not tab stops, since the field itself
+   takes Up/Down. So this rule should never fire. It is here so that the day one of them becomes
+   reachable, it is not reachable-and-invisible; and so the file satisfies the app-wide rule that
+   `outline: none` is always paired with its replacement (see focusPolicy.test.ts). */
+.ueca-numberfield-spin-button:focus-visible {
+    outline: var(--ueca-stroke-emphasis) solid var(--ueca-focus-ring);
+    outline-offset: 1px;
+}
+
+.ueca-numberfield-spin-button:disabled {
+    cursor: not-allowed;
+}
+/* SearchField — a bordered pill hosting glyph + input + clear, styled to sit beside TextField.
+   The input itself is borderless; the wrapper carries the border and the focus ring, which is what
+   keeps the magnifier and the clear button inside the control instead of next to it. */
+
+.ueca-searchfield {
+    --ueca-sf-bg: var(--ueca-surface-2);
+    --ueca-sf-line: var(--ueca-border);
+    --ueca-sf-ink: var(--ueca-ink);
+    --ueca-sf-muted: var(--ueca-ink-disabled);
+    --ueca-sf-accent: var(--ueca-accent);
+
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ueca-space-tiny);
+    min-width: 200px;
+    height: var(--ueca-control-h-sm);
+    padding: 0 var(--ueca-space-default);
+    background-color: var(--ueca-sf-bg);
+    border: var(--ueca-hairline) solid var(--ueca-sf-line);
+    border-radius: var(--ueca-radius-md);
+    transition: border-color var(--ueca-motion-base) var(--ueca-ease);
+    font-family: var(--ueca-font-ui);
+}
+
+.ueca-searchfield-fullwidth {
+    display: flex;
+    width: 100%;
+}
+
+.ueca-searchfield:hover:not(.ueca-searchfield-disabled),
+.ueca-searchfield:focus-within {
+    border-color: var(--ueca-input-line-active, var(--ueca-accent-dim));
+}
+
+.ueca-searchfield:focus-within {
+    box-shadow: var(--ueca-input-focus-shadow, none);
+}
+
+.ueca-searchfield-glyph {
+    color: var(--ueca-sf-muted);
+    flex: none;
+}
+
+.ueca-searchfield:focus-within .ueca-searchfield-glyph {
+    color: var(--ueca-sf-accent);
+}
+
+.ueca-searchfield-input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--ueca-sf-ink);
+    font-family: inherit;
+    font-size: var(--ueca-text-sm);
+    line-height: var(--ueca-leading-snug);
+    padding: 0;
+}
+
+.ueca-searchfield-input::placeholder {
+    color: var(--ueca-sf-muted);
+}
+
+.ueca-searchfield-clear {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: var(--ueca-icon-lg);
+    height: var(--ueca-icon-lg);
+    padding: 0;
+    border: none;
+    border-radius: var(--ueca-radius-circle);
+    background: transparent;
+    color: var(--ueca-sf-muted);
+    cursor: pointer;
+    transition: color var(--ueca-motion-base) var(--ueca-ease), background-color var(--ueca-motion-base) var(--ueca-ease);
+}
+
+.ueca-searchfield-clear:hover {
+    color: var(--ueca-sf-ink);
+    background-color: color-mix(in srgb, var(--ueca-sf-ink) 12%, transparent);
+}
+
+.ueca-searchfield-disabled {
+    opacity: 0.55;
+    pointer-events: none;
+}
+/* DateTimePicker. The FIELD is an inner TextField and is styled there — everything below is the
+   toggle inside the field frame and the panel that drops out of it.
+
+   No hex anywhere: the panel reads as part of whichever theme is on, which is the point of showing
+   it beside the other controls. */
+
+.ueca-datetimepicker {
+    display: inline-flex;
+    flex-direction: column;
+    position: relative;
+    min-width: 0;
+}
+
+.ueca-datetimepicker-fullwidth {
+    display: flex;
+    width: 100%;
+}
+
+/* ============================================================
+   The toggle, inside the field frame.
+
+   Deliberately the same shape as TextField's reveal eye: it sits in the same place, in the same
+   frame, and a second kind of adornment button would make the field read as two controls. */
+
+.ueca-dtp-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: none;
+    border: none;
+    outline: none;
+    padding: 0 var(--ueca-space-default) 0 0;
+    cursor: pointer;
+    color: var(--ueca-ink-dim);
+    transition: color var(--ueca-motion-base) var(--ueca-ease);
+}
+
+.ueca-dtp-toggle:hover:not(:disabled),
+.ueca-dtp-toggle:focus-visible {
+    color: var(--ueca-ink);
+}
+
+/* The pair above is colour-only and identical to :hover, so focus would be indistinguishable from
+   a pointer resting on the icon — and this is a tab stop. Inset, because the button sits flush
+   inside the field frame and an outward ring would cross its border. Same rule as the reveal eye. */
+.ueca-dtp-toggle:focus-visible {
+    box-shadow: inset 0 0 0 var(--ueca-stroke-emphasis) var(--ueca-focus-ring);
+    border-radius: var(--ueca-radius-sm);
+}
+
+.ueca-dtp-toggle:disabled {
+    cursor: not-allowed;
+}
+
+/* ============================================================
+   The panel.
+
+   The popover is a frame around it, not a card of its own: the panel owns the padding, and its
+   width comes from the constant the anchor is built from (see _open in dateTimePicker.tsx) rather
+   than from the popover's 180–420px range. */
+
+.ueca-popover.ueca-datetimepicker-popover {
+    padding: 0;
+    min-width: 0;
+    max-width: none;
+    overflow: hidden;
+}
+
+.ueca-dtp-panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ueca-space-default);
+    padding: var(--ueca-space-default);
+    font-family: var(--ueca-font-ui);
+    box-sizing: border-box;
+}
+
+/* ---- Month header ---- */
+
+.ueca-dtp-month {
+    display: flex;
+    align-items: center;
+    gap: var(--ueca-space-tiny);
+}
+
+/* Centred and filling the space between the arrows, so a long month name does not shuffle them
+   sideways from one month to the next. */
+.ueca-dtp-month-label {
+    flex: 1;
+    padding: 2px var(--ueca-space-default);
+    text-align: center;
+    font-size: var(--ueca-text-sm);
+    font-weight: var(--ueca-weight-semibold);
+    color: var(--ueca-ink);
+}
+
+/* The heading is the way UP — to the months of this year, and from there to a page of years.
+   Styled as a quiet button rather than a loud one: it has to read as clickable without competing
+   with the day the user came here to pick. */
+.ueca-dtp-month-label-action {
+    background: none;
+    border: none;
+    border-radius: var(--ueca-radius-sm);
+    outline: none;
+    font-family: inherit;
+    line-height: inherit;
+    cursor: pointer;
+    transition: background-color var(--ueca-motion-fast) var(--ueca-ease),
+        color var(--ueca-motion-fast) var(--ueca-ease);
+}
+
+.ueca-dtp-month-label-action:hover {
+    background-color: var(--ueca-hover);
+    color: var(--ueca-accent);
+}
+
+.ueca-dtp-month-label-action:focus-visible {
+    box-shadow: inset 0 0 0 var(--ueca-stroke-emphasis) var(--ueca-focus-ring);
+}
+
+.ueca-dtp-month-step {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: var(--ueca-control-h-xs);
+    height: var(--ueca-control-h-xs);
+    padding: 0;
+    background: none;
+    border: none;
+    border-radius: var(--ueca-radius-sm);
+    outline: none;
+    color: var(--ueca-ink-dim);
+    cursor: pointer;
+    transition: background-color var(--ueca-motion-fast) var(--ueca-ease),
+        color var(--ueca-motion-fast) var(--ueca-ease);
+}
+
+.ueca-dtp-month-step:hover {
+    background-color: var(--ueca-hover);
+    color: var(--ueca-ink);
+}
+
+/* Not a tab stop today — the month moves with PageUp/PageDown from the text box. Here so that the
+   day one of these becomes reachable it is not reachable-and-invisible, the same reasoning as
+   numberField.css's spin buttons. */
+.ueca-dtp-month-step:focus-visible {
+    box-shadow: inset 0 0 0 var(--ueca-stroke-emphasis) var(--ueca-focus-ring);
+}
+
+/* ---- The three grids ---- */
+
+/* Every level fills the same box, so drilling from days to months to years and back never resizes
+   the panel under the pointer. The height is the day grid's: a weekday row, six weeks, and the gap
+   between all seven — the same reason the month is always drawn as six weeks. */
+/* A fixed height, not a floor: with a floor the choosers' 1fr rows divide it and round, and the
+   panel changed by a couple of pixels between levels. */
+.ueca-dtp-levels {
+    display: grid;
+    height: calc(var(--ueca-control-h-xs) + 6 * var(--ueca-control-h-sm) + 6 * var(--ueca-space-tiny));
+}
+
+/* ---- The month grid ---- */
+
+/* One grid for the whole month: each row is `display: contents`, so its cells become direct grid
+   children and the columns stay aligned — the mechanism Table uses for its rows. */
+/* The column gap is not decoration. Two neighbouring days can each be carrying chrome — the
+   selected fill on one, today's ring on the next — and edge to edge those two boxes touch and read
+   as a single two-cell shape. The gap is what keeps them two days. */
+.ueca-dtp-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: var(--ueca-space-tiny);
+}
+
+.ueca-dtp-week {
+    display: contents;
+}
+
+/* Amber, because the column headings are STRUCTURE and nothing here is clickable — the rule the
+   whole app follows for --ueca-marker. */
+.ueca-dtp-weekday {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: var(--ueca-control-h-xs);
+    font-size: var(--ueca-text-2xs);
+    font-weight: var(--ueca-weight-bold);
+    letter-spacing: var(--ueca-tracking-wide);
+    text-transform: uppercase;
+    color: var(--ueca-marker);
+}
+
+.ueca-dtp-day {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: var(--ueca-control-h-sm);
+    padding: 0;
+    background: none;
+    border: var(--ueca-hairline) solid transparent;
+    border-radius: var(--ueca-radius-md);
+    outline: none;
+    font-family: var(--ueca-font-ui);
+    font-size: var(--ueca-text-xs);
+    font-variant-numeric: tabular-nums;
+    color: var(--ueca-ink);
+    cursor: pointer;
+    /* NAMED, never `all` — see the note in checkbox.css. */
+    transition: background-color var(--ueca-motion-fast) var(--ueca-ease),
+        border-color var(--ueca-motion-fast) var(--ueca-ease),
+        color var(--ueca-motion-fast) var(--ueca-ease);
+}
+
+.ueca-dtp-day:hover:not(:disabled) {
+    background-color: var(--ueca-hover);
+}
+
+/* The neighbouring months' days. Still choosable — clicking one walks the calendar there — but
+   they must not read as part of the month on show. */
+.ueca-dtp-day.ueca-outside {
+    color: var(--ueca-ink-disabled);
+}
+
+/* Today is a RING, not a fill: it has to stay legible under the selected day's own colour, which
+   a second filled state could not do. */
+.ueca-dtp-day.ueca-today {
+    border-color: var(--ueca-marker);
+    font-weight: var(--ueca-weight-semibold);
+}
+
+/* Where the keyboard is, which is NOT the selection — the same distinction Select draws between
+   its active row and its chosen one. Inset, so it reads inside a day that is also selected. */
+.ueca-dtp-day.ueca-focused {
+    box-shadow: inset 0 0 0 var(--ueca-stroke-emphasis) var(--ueca-focus-ring);
+}
+
+/* Last, so the chosen day wins over `today` and `outside`. */
+.ueca-dtp-day.ueca-selected {
+    background-color: var(--ueca-accent);
+    border-color: var(--ueca-accent);
+    color: var(--ueca-ink-on-accent);
+    font-weight: var(--ueca-weight-semibold);
+}
+
+.ueca-dtp-day.ueca-selected:hover:not(:disabled) {
+    background-color: var(--ueca-accent-strong);
+    border-color: var(--ueca-accent-strong);
+}
+
+.ueca-dtp-day:disabled {
+    color: var(--ueca-ink-disabled);
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+/* ---- The month and year choosers ---- */
+
+/* Rows share the level's height rather than sizing to their text, which is what lets four rows of
+   months and three rows of years occupy exactly the box six rows of days do. The column count is
+   set inline, since it is the one thing that differs between the two. */
+.ueca-dtp-choice-grid {
+    display: grid;
+    grid-auto-rows: 1fr;
+    gap: var(--ueca-space-tiny);
+}
+
+.ueca-dtp-choice {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    background: none;
+    border: var(--ueca-hairline) solid transparent;
+    border-radius: var(--ueca-radius-md);
+    outline: none;
+    font-family: var(--ueca-font-ui);
+    font-size: var(--ueca-text-xs);
+    font-variant-numeric: tabular-nums;
+    color: var(--ueca-ink);
+    cursor: pointer;
+    /* NAMED, never `all` — see the note in checkbox.css. */
+    transition: background-color var(--ueca-motion-fast) var(--ueca-ease),
+        border-color var(--ueca-motion-fast) var(--ueca-ease),
+        color var(--ueca-motion-fast) var(--ueca-ease);
+}
+
+.ueca-dtp-choice:hover {
+    background-color: var(--ueca-hover);
+}
+
+/* The same vocabulary the days use, for the same reasons: a ring for the one we are in now, a
+   fill for the one that is chosen, and the fill last so it wins. */
+.ueca-dtp-choice.ueca-today {
+    border-color: var(--ueca-marker);
+    font-weight: var(--ueca-weight-semibold);
+}
+
+.ueca-dtp-choice.ueca-selected {
+    background-color: var(--ueca-accent);
+    border-color: var(--ueca-accent);
+    color: var(--ueca-ink-on-accent);
+    font-weight: var(--ueca-weight-semibold);
+}
+
+.ueca-dtp-choice.ueca-selected:hover {
+    background-color: var(--ueca-accent-strong);
+    border-color: var(--ueca-accent-strong);
+}
+
+/* ---- The time row ---- */
+
+.ueca-dtp-time {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ueca-space-tiny);
+}
+
+/* The rule belongs to the JOIN, so a time-only panel — which has no calendar above it — does not
+   open with a stray line across its top. */
+.ueca-dtp-calendar + .ueca-dtp-time {
+    padding-top: var(--ueca-space-default);
+    border-top: var(--ueca-hairline) solid var(--ueca-border);
+}
+
+.ueca-dtp-segment {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.ueca-dtp-segment-step {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 var(--ueca-space-tiny);
+    background: none;
+    border: none;
+    border-radius: var(--ueca-radius-sm);
+    outline: none;
+    color: var(--ueca-ink-dim);
+    line-height: 1;
+    cursor: pointer;
+    transition: color var(--ueca-motion-fast) var(--ueca-ease);
+}
+
+.ueca-dtp-segment-step:hover:not(:disabled) {
+    color: var(--ueca-ink);
+}
+
+/* tabIndex={-1} in the markup, for the same reason NumberField's spin buttons are: the segment
+   between them takes the arrows. Declared anyway — `outline: none` is always paired with its
+   replacement. */
+.ueca-dtp-segment-step:focus-visible {
+    box-shadow: inset 0 0 0 var(--ueca-stroke-emphasis) var(--ueca-focus-ring);
+}
+
+.ueca-dtp-segment-step:disabled {
+    cursor: not-allowed;
+}
+
+/* Mono and tabular: the two digits must not change width as they count, or the row twitches
+   sideways every time an hour rolls over. */
+.ueca-dtp-segment-value {
+    min-width: 40px;
+    padding: 2px var(--ueca-space-tiny);
+    border-radius: var(--ueca-radius-sm);
+    outline: none;
+    text-align: center;
+    font-family: var(--ueca-font-mono);
+    font-size: var(--ueca-text-md);
+    font-variant-numeric: tabular-nums;
+    color: var(--ueca-ink);
+    cursor: default;
+    user-select: none;
+}
+
+.ueca-dtp-segment-value:focus-visible {
+    background-color: var(--ueca-hover);
+    box-shadow: inset 0 0 0 var(--ueca-stroke-emphasis) var(--ueca-focus-ring);
+}
+
+.ueca-dtp-time-separator {
+    font-family: var(--ueca-font-mono);
+    font-size: var(--ueca-text-md);
+    color: var(--ueca-ink-dim);
+}
+
+/* AM/PM. A choice, not a count, so it is a plain two-state button rather than a fourth spinner —
+   but it sits on the segments' own type and rhythm so the row still reads as one control. */
+.ueca-dtp-meridiem {
+    margin-left: var(--ueca-space-tiny);
+    padding: var(--ueca-space-tiny) var(--ueca-space-default);
+    background: none;
+    border: var(--ueca-hairline) solid var(--ueca-border);
+    border-radius: var(--ueca-radius-sm);
+    outline: none;
+    font-family: var(--ueca-font-mono);
+    font-size: var(--ueca-text-xs);
+    font-weight: var(--ueca-weight-semibold);
+    letter-spacing: var(--ueca-tracking-wide);
+    color: var(--ueca-ink);
+    cursor: pointer;
+    transition: background-color var(--ueca-motion-fast) var(--ueca-ease),
+        border-color var(--ueca-motion-fast) var(--ueca-ease);
+}
+
+.ueca-dtp-meridiem:hover:not(:disabled) {
+    background-color: var(--ueca-hover);
+    border-color: var(--ueca-input-line-active, var(--ueca-accent-dim));
+}
+
+.ueca-dtp-meridiem:focus-visible {
+    box-shadow: inset 0 0 0 var(--ueca-stroke-emphasis) var(--ueca-focus-ring);
+}
+
+.ueca-dtp-meridiem:disabled {
+    color: var(--ueca-ink-disabled);
+    cursor: not-allowed;
+}
+
+/* ---- Footer ---- */
+
+.ueca-dtp-footer {
+    display: flex;
+    align-items: center;
+    gap: var(--ueca-space-default);
+    padding-top: var(--ueca-space-default);
+    border-top: var(--ueca-hairline) solid var(--ueca-border);
+}
+
+.ueca-dtp-action {
+    padding: var(--ueca-space-tiny) var(--ueca-space-default);
+    background: none;
+    border: none;
+    border-radius: var(--ueca-radius-sm);
+    outline: none;
+    font-family: var(--ueca-font-ui);
+    font-size: var(--ueca-text-xs);
+    font-weight: var(--ueca-weight-medium);
+    color: var(--ueca-ink-dim);
+    cursor: pointer;
+    transition: background-color var(--ueca-motion-fast) var(--ueca-ease),
+        color var(--ueca-motion-fast) var(--ueca-ease);
+}
+
+.ueca-dtp-action:hover:not(:disabled) {
+    background-color: var(--ueca-hover);
+    color: var(--ueca-ink);
+}
+
+.ueca-dtp-action:focus-visible {
+    box-shadow: inset 0 0 0 var(--ueca-stroke-emphasis) var(--ueca-focus-ring);
+}
+
+.ueca-dtp-action:disabled {
+    color: var(--ueca-ink-disabled);
+    cursor: not-allowed;
+}
+
+/* Pushed to the right edge whether or not "Clear" is there to sit opposite it. */
+.ueca-dtp-action-accent {
+    margin-left: auto;
+    color: var(--ueca-accent);
+}
+
+.ueca-dtp-action-accent:hover:not(:disabled) {
+    color: var(--ueca-accent-strong);
+}
+/* Popover — an anchored floating panel that keeps pointer events, because unlike a tooltip its
+   whole point is that you interact with what is inside it.
+
+   `position: fixed` rather than absolute: the anchor rect is viewport-relative, and fixed also
+   escapes an ancestor's `overflow: hidden`, which is the usual reason libraries reach for a portal.
+   CAVEAT — an ancestor with `transform`, `filter` or `will-change` becomes the containing block for
+   fixed descendants, and then the popover is positioned against THAT rather than the viewport. If a
+   popover ever appears offset inside an animated container, that is why. */
+
+.ueca-popover {
+    position: fixed;
+    z-index: var(--ueca-z-dropdown);
+
+    min-width: 180px;
+    max-width: 420px;
+    padding: var(--ueca-space-small);
+
+    background-color: var(--ueca-surface);
+    color: var(--ueca-ink);
+    border: var(--ueca-hairline) solid var(--ueca-border);
+    border-radius: var(--ueca-radius-lg);
+    box-shadow: var(--ueca-shadow-3);
+
+    animation: ueca-popover-in var(--ueca-motion-fast) var(--ueca-ease);
+}
+
+@keyframes ueca-popover-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+/* Checkbox container (label) */
+/* Block-level flex, sized to its content — NOT inline-flex. An inline-flex control sits on a line
+   box, so its wrapper is as tall as the surrounding strut (20px against a 17px control) and every
+   field below it drifts 3px further down the form. `fit-content` keeps the hit area on the label
+   rather than stretching it across the row. */
+.ueca-checkbox {
+    display: flex;
+    width: fit-content;
+    align-items: center;
+    gap: var(--ueca-space-default);
+    cursor: pointer;
+    user-select: none;
+    position: relative;
+    font-family: var(--ueca-font-ui);
+    font-size: var(--ueca-control-label-font, var(--ueca-text-md));
+    color: var(--ueca-ink);
+}
+
+.ueca-checkbox-disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+/* Hide native checkbox. `outline: none` is defensive rather than a live fix — the UA ring IS
+   painted here on a keyboard focus, but opacity:0 fades it along with the element. It becomes a
+   visible stray ring the moment the hiding technique changes (a clip/sr-only pattern keeps
+   opacity 1), and the real ring is painted on the sibling below. */
+.ueca-checkbox-input {
+    position: absolute;
+    opacity: 0;
+    cursor: pointer;
+    height: 0;
+    width: 0;
+    outline: none;
+}
+
+/* Custom checkbox */
+.ueca-checkbox-custom {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--ueca-checkbox-size, 18px);
+    height: var(--ueca-checkbox-size, 18px);
+    border: var(--ueca-checkbox-stroke, var(--ueca-stroke-emphasis)) solid var(--ueca-disabled-line);
+    border-radius: var(--ueca-checkbox-radius, var(--ueca-radius-xs));
+    /* NAMED properties, never `all`. `all` includes outline-color, whose resting value is
+       currentColor — so the moment the focus rule below turns outline-style solid, the ring
+       animates FROM the body ink. Under the dark theme that ink is #e6f0f9, so a click painted an
+       opaque near-white 2px ring and faded it out over 160ms: the "white flash". Measured frame by
+       frame before the fix. Every control that can grow an outline names its properties. */
+    transition: background-color var(--ueca-motion-base) var(--ueca-ease),
+        border-color var(--ueca-motion-base) var(--ueca-ease);
+    flex-shrink: 0;
+    position: relative;
+}
+
+/* Size variants */
+.ueca-checkbox-small .ueca-checkbox-custom {
+    width: 16px;
+    height: 16px;
+}
+
+.ueca-checkbox-large .ueca-checkbox-custom {
+    width: 22px;
+    height: 22px;
+}
+
+/* Hover state: not on a read-only box, which is inert to the pointer as a read-only field is. */
+.ueca-checkbox:hover:not(.ueca-checkbox-disabled):not(.ueca-checkbox-readonly) .ueca-checkbox-custom {
+    border-color: var(--ueca-checkbox-color, var(--ueca-accent));
+}
+
+/* Read-only is NOT disabled, the distinction a read-only TextField draws: the box takes the read-only
+   ground to say "not yours to change right now", while the label keeps its full ink and a checked or
+   mixed box its full colour (the rules below win on order), so the value still reads. Disabled fades
+   the lot. The focus ring is an editable box's, as the control still takes the keyboard. */
+.ueca-checkbox-readonly,
+.ueca-checkbox-readonly .ueca-checkbox-input {
+    cursor: default;
+}
+
+.ueca-checkbox-readonly .ueca-checkbox-custom {
+    background-color: var(--ueca-input-readonly-bg, var(--ueca-bg));
+}
+
+/* Checked state */
+.ueca-checkbox-input:checked + .ueca-checkbox-custom {
+    background-color: var(--ueca-checkbox-color, var(--ueca-accent));
+    border-color: var(--ueca-checkbox-color, var(--ueca-accent));
+}
+
+/* Indeterminate state */
+.ueca-checkbox-indeterminate .ueca-checkbox-custom {
+    background-color: var(--ueca-checkbox-color, var(--ueca-accent));
+    border-color: var(--ueca-checkbox-color, var(--ueca-accent));
+}
+
+/* Focus state — :focus-visible, not :focus. A checkbox is not a text-entry control, so the browser
+   deliberately withholds :focus-visible on a pointer click: you already know where you clicked.
+   Bare :focus overrode that and drew a keyboard ring on every mouse click. Switch had this right
+   all along. */
+.ueca-checkbox-input:focus-visible + .ueca-checkbox-custom {
+    outline: var(--ueca-stroke-emphasis) solid var(--ueca-focus-ring);
+    outline-offset: 2px;
+}
+
+/* Checkbox icon (checkmark) — dark glyph on the lime fill for contrast */
+.ueca-checkbox-icon {
+    width: 100%;
+    height: 100%;
+    fill: var(--ueca-ink-on-accent);
+    display: block;
+}
+
+.ueca-checkbox-icon-check {
+    width: 16px;
+    height: 16px;
+}
+
+.ueca-checkbox-icon-indeterminate {
+    width: 16px;
+    height: 16px;
+}
+
+/* Label text */
+.ueca-checkbox-label {
+    font-size: inherit;
+    line-height: var(--ueca-label-leading, var(--ueca-leading-normal));
+}
+
+/* Disabled state */
+.ueca-checkbox-disabled .ueca-checkbox-custom {
+    border-color: var(--ueca-disabled-line);
+}
+
+.ueca-checkbox-disabled .ueca-checkbox-input:checked + .ueca-checkbox-custom {
+    background-color: var(--ueca-disabled-line);
+    border-color: var(--ueca-disabled-line);
+}
+
+.ueca-checkbox-disabled .ueca-checkbox-label {
+    color: var(--ueca-disabled-ink);
+}
+
+/* Animation for checkbox */
+@keyframes checkboxCheck {
+    0% {
+        transform: scale(0);
+    }
+    50% {
+        transform: scale(1.2);
+    }
+    100% {
+        transform: scale(1);
+    }
+}
+
+.ueca-checkbox-input:checked ~ .ueca-checkbox-icon,
+.ueca-checkbox-indeterminate .ueca-checkbox-icon {
+    animation: checkboxCheck var(--ueca-motion-base) var(--ueca-ease);
+}
+
+/* Helper text */
+.ueca-checkbox-helper-text {
+    font-size: var(--ueca-text-sm);
+    line-height: var(--ueca-leading-snug);
+    color: var(--ueca-ink-dim);
+    margin-top: 4px;
+    margin-left: 0;
+}
+
+/* Error state */
+.ueca-checkbox-error .ueca-checkbox-custom {
+    border-color: var(--ueca-error);
+}
+
+.ueca-checkbox-error .ueca-checkbox-input:checked + .ueca-checkbox-custom,
+.ueca-checkbox-error.ueca-checkbox-indeterminate .ueca-checkbox-custom {
+    background-color: var(--ueca-error);
+    border-color: var(--ueca-error);
+}
+
+.ueca-checkbox-helper-text-error {
+    color: var(--ueca-error);
+}
+/* Switch — an on/off toggle. Track and thumb sizes are local to the control (like the checkbox's
+   box); colour, motion, and focus come from tokens. Per-instance accent via --ueca-switch-color. */
+
+/* Block-level flex sized to its content, for the reason spelled out in checkbox.css: an inline
+   control sits on a line box and makes its wrapper taller than itself. */
+.ueca-switch {
+    display: flex;
+    width: fit-content;
+    align-items: center;
+    gap: var(--ueca-space-default);
+    cursor: pointer;
+    user-select: none;
+    position: relative;
+    font-family: var(--ueca-font-ui);
+    font-size: var(--ueca-control-label-font, var(--ueca-text-md));
+    color: var(--ueca-ink);
+}
+
+.ueca-switch-disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+/* `outline: none` is defensive — see the note in checkbox.css. */
+.ueca-switch-input {
+    position: absolute;
+    opacity: 0;
+    cursor: pointer;
+    height: 0;
+    width: 0;
+    outline: none;
+}
+
+.ueca-switch-track {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    width: var(--ueca-switch-track-w, 36px);
+    height: var(--ueca-switch-track-h, 20px);
+    padding: 2px;
+    border-radius: 999px;
+    background-color: var(--ueca-disabled-line);
+    transition: background-color var(--ueca-motion-base) var(--ueca-ease);
+    box-sizing: border-box;
+}
+
+.ueca-switch-thumb {
+    width: var(--ueca-switch-thumb-size, 16px);
+    height: var(--ueca-switch-thumb-size, 16px);
+    border-radius: 50%;
+    background-color: var(--ueca-surface-2);
+    box-shadow: var(--ueca-shadow-1);
+    transition: transform var(--ueca-motion-base) var(--ueca-ease);
+}
+
+.ueca-switch-input:checked + .ueca-switch-track {
+    background-color: var(--ueca-switch-color, var(--ueca-accent));
+}
+
+.ueca-switch-input:checked + .ueca-switch-track .ueca-switch-thumb {
+    transform: translateX(var(--ueca-switch-thumb-travel, 16px));
+}
+
+/* The model the other selection controls were moved TO: :focus-visible, so a pointer click leaves
+   it alone and a Tab lights it. Only the token changed. */
+.ueca-switch-input:focus-visible + .ueca-switch-track {
+    outline: var(--ueca-stroke-emphasis) solid var(--ueca-focus-ring);
+    outline-offset: 2px;
+}
+
+/* Size variants — thumb travel = track width − thumb − 2×padding */
+.ueca-switch-small .ueca-switch-track {
+    width: 28px;
+    height: 16px;
+}
+
+.ueca-switch-small .ueca-switch-thumb {
+    width: 12px;
+    height: 12px;
+}
+
+.ueca-switch-small .ueca-switch-input:checked + .ueca-switch-track .ueca-switch-thumb {
+    transform: translateX(12px);
+}
+
+.ueca-switch-large .ueca-switch-track {
+    width: 44px;
+    height: 24px;
+}
+
+.ueca-switch-large .ueca-switch-thumb {
+    width: 20px;
+    height: 20px;
+}
+
+.ueca-switch-large .ueca-switch-input:checked + .ueca-switch-track .ueca-switch-thumb {
+    transform: translateX(20px);
+}
+
+.ueca-switch-label {
+    font-size: inherit;
+    line-height: var(--ueca-label-leading, var(--ueca-leading-normal));
+}
+
+.ueca-switch-disabled .ueca-switch-label {
+    color: var(--ueca-disabled-ink);
+}
+
+/* Read-only is NOT disabled, the distinction a read-only TextField draws. The thumb takes the read-only
+   ground a field's frame does, while the track keeps its on/off colour and the label its full ink: the
+   value still reads. The focus ring is the editable one, as the control still takes the keyboard. */
+.ueca-switch-readonly,
+.ueca-switch-readonly .ueca-switch-input {
+    cursor: default;
+}
+
+.ueca-switch-readonly .ueca-switch-thumb {
+    background-color: var(--ueca-input-readonly-bg, var(--ueca-bg));
+}
+
+.ueca-switch-helper-text {
+    font-size: var(--ueca-text-sm);
+    line-height: var(--ueca-leading-snug);
+    color: var(--ueca-ink-dim);
+    margin-top: 4px;
+}
+/* RadioGroup container */
+.ueca-radio-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ueca-space-tiny);
+    font-family: inherit;
+}
+
+.ueca-radio-group-fullwidth {
+    width: 100%;
+}
+
+/* Label */
+/* Type comes from .ueca-label, the same micro-label TextField and Select wear, so a form of mixed
+   inputs reads as one set; the colour matches theirs too. */
+.ueca-radio-group-label {
+    color: var(--ueca-label-ink, var(--ueca-accent-dim));
+    margin-bottom: var(--ueca-space-tiny);
+}
+
+.ueca-radio-group-required {
+    color: var(--ueca-error);
+}
+
+/* Radio options container */
+.ueca-radio-group-options {
+    display: flex;
+    gap: var(--ueca-space-small);
+}
+
+.ueca-radio-group-options-column {
+    flex-direction: column;
+    gap: var(--ueca-space-default);
+}
+
+.ueca-radio-group-options-row {
+    flex-direction: row;
+    gap: var(--ueca-space-small);
+    flex-wrap: wrap;
+}
+
+/* Individual radio item (label) */
+.ueca-radio-item {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ueca-space-default);
+    cursor: pointer;
+    user-select: none;
+    position: relative;
+    font-family: var(--ueca-font-ui);
+    /* The option text is the same control-label type Checkbox and Switch use, so a form mixing
+       the three reads as one set. */
+    font-size: var(--ueca-control-label-font, var(--ueca-text-md));
+    color: var(--ueca-ink);
+}
+
+.ueca-radio-item-disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+/* Hide native radio input. `outline: none` is defensive — see the note in checkbox.css. */
+.ueca-radio-input {
+    position: absolute;
+    opacity: 0;
+    cursor: pointer;
+    height: 0;
+    width: 0;
+    outline: none;
+}
+
+/* Custom radio button */
+.ueca-radio-custom {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border: var(--ueca-stroke-emphasis) solid var(--ueca-ink-dim);
+    border-radius: var(--ueca-radius-circle);
+    /* NAMED, never `all` — `all` animates outline-color from currentColor and flashes the ring
+       near-white. See the note in checkbox.css. */
+    transition: background-color var(--ueca-motion-base) var(--ueca-ease),
+        border-color var(--ueca-motion-base) var(--ueca-ease);
+    flex-shrink: 0;
+    position: relative;
+}
+
+/* Size variants */
+.ueca-radio-group-small .ueca-radio-custom {
+    width: 18px;
+    height: 18px;
+}
+
+.ueca-radio-group-large .ueca-radio-custom {
+    width: 24px;
+    height: 24px;
+}
+
+/* Hover state */
+.ueca-radio-item:hover:not(.ueca-radio-item-disabled) .ueca-radio-custom {
+    border-color: var(--ueca-radio-color, var(--ueca-accent));
+    background-color: var(--ueca-hover);
+}
+
+/* Checked state - outer circle */
+.ueca-radio-input:checked + .ueca-radio-custom {
+    border-color: var(--ueca-radio-color, var(--ueca-accent));
+}
+
+/* Checked state - inner dot */
+.ueca-radio-input:checked + .ueca-radio-custom::after {
+    content: '';
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border-radius: var(--ueca-radius-circle);
+    background-color: var(--ueca-radio-color, var(--ueca-accent));
+}
+
+.ueca-radio-group-small .ueca-radio-input:checked + .ueca-radio-custom::after {
+    width: 8px;
+    height: 8px;
+}
+
+.ueca-radio-group-large .ueca-radio-input:checked + .ueca-radio-custom::after {
+    width: 12px;
+    height: 12px;
+}
+
+/* Focus state — :focus-visible, not :focus. See the note in checkbox.css. */
+.ueca-radio-input:focus-visible + .ueca-radio-custom {
+    outline: var(--ueca-stroke-emphasis) solid var(--ueca-focus-ring);
+    outline-offset: 2px;
+}
+
+/* Radio label text */
+.ueca-radio-label {
+    font-size: inherit;
+    line-height: var(--ueca-leading-normal);
+}
+
+/* Helper text */
+.ueca-radio-group-helper-text {
+    font-size: var(--ueca-text-sm);
+    color: var(--ueca-ink-dim);
+    margin-top: 4px;
+}
+
+.ueca-radio-group-helper-text-error {
+    color: var(--ueca-error);
+}
+
+/* Error state */
+.ueca-radio-group-error .ueca-radio-custom {
+    border-color: var(--ueca-error);
+}
+
+.ueca-radio-group-error .ueca-radio-input:checked + .ueca-radio-custom {
+    border-color: var(--ueca-error);
+}
+
+.ueca-radio-group-error .ueca-radio-input:checked + .ueca-radio-custom::after {
+    background-color: var(--ueca-error);
+}
+
+/* Disabled state */
+.ueca-radio-group-disabled .ueca-radio-group-label {
+    color: var(--ueca-ink-disabled);
+}
+/* Select — the app-wide select style.
+   Per-instance accent overridable via the --ueca-select-color CSS var (set from the `color` prop). */
+
+.ueca-select {
+    /* theme tokens (see src/themes.css) */
+    --ueca-sel-bg: var(--ueca-surface-2);
+    --ueca-sel-line: var(--ueca-input-line, var(--ueca-border));
+    --ueca-sel-ink: var(--ueca-ink);
+    --ueca-sel-muted: var(--ueca-ink-disabled);
+    --ueca-sel-accent: var(--ueca-select-color, var(--ueca-accent));
+    --ueca-sel-accent-dim: var(--ueca-accent-dim);
+    /* Shared with TextField/SearchField so the whole input family answers in one accent — a select
+       wears the same hover/focus outline as a text input. */
+    --ueca-sel-line-active: var(--ueca-input-line-active, var(--ueca-sel-accent-dim));
+    --ueca-sel-error: var(--ueca-error);
+
+    display: flex;
+    flex-direction: column;
+    gap: var(--ueca-space-tiny);
+    font-family: var(--ueca-font-ui);
+    position: relative;
+}
+
+/* Label — type comes from .ueca-label (applied alongside in the TSX); only colour
+   and spacing are this component's business. */
+/* No margin-bottom: the control's own column gap already puts 4px under the label. */
+.ueca-select-label {
+    color: var(--ueca-label-ink, var(--ueca-sel-accent-dim));
+}
+
+/* Leads the label, so the gap goes after it. */
+.ueca-select-required {
+    color: var(--ueca-sel-error);
+    margin-right: var(--ueca-space-tiny);
+}
+
+/* Select input base. Type, height and radius are token-driven for the same reason TextField's are:
+   a theme sets the voice of every control at once, and can put selects on a smaller rung with plain
+   regular type rather than the template's semibold micro-type. */
+.ueca-select-input {
+    font-family: var(--ueca-input-font, var(--ueca-font-ui));
+    font-size: var(--ueca-select-size, var(--ueca-text-xs));
+    font-weight: var(--ueca-select-weight, var(--ueca-weight-semibold));
+    min-height: var(--ueca-input-height, auto);
+    padding: var(--ueca-select-padding, 7px 8px);
+    border-radius: var(--ueca-input-radius, var(--ueca-radius-md));
+    border: var(--ueca-hairline) solid var(--ueca-sel-line);
+    outline: none;
+    /* NAMED, never `all` — see the note in checkbox.css. */
+    transition: background-color var(--ueca-motion-base) var(--ueca-ease),
+        border-color var(--ueca-motion-base) var(--ueca-ease),
+        color var(--ueca-motion-base) var(--ueca-ease),
+        box-shadow var(--ueca-motion-base) var(--ueca-ease);
+    background-color: var(--ueca-sel-bg);
+    color: var(--ueca-sel-ink);
+    width: 100%;
+    box-sizing: border-box;
+    cursor: pointer;
+    appearance: none;
+    /* The trigger is a <button> now, so it has to be given the left-aligned single line box a
+       <select> came with. */
+    display: flex;
+    align-items: center;
+    text-align: left;
+    line-height: var(--ueca-leading-snug);
+    /* The one literal colour left in this file, and it has to be: a data URI cannot read a custom
+       property, so the fill is baked in and a theme overrides the whole image via --ueca-select-arrow.
+       This is the light reading (4.51:1 on white); themes.css carries the dark one. */
+    background-image: var(--ueca-select-arrow, url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%236f7a66'%3e%3cpath d='M7 10l5 5 5-5z'/%3e%3c/svg%3e"));
+    background-repeat: no-repeat;
+    background-position: right 6px center;
+    background-size: 20px;
+    padding-right: 32px;
+}
+
+/* The trigger's text. Ellipsis rather than wrap: the control is one rung tall and a long option
+   ("UNITED ARAB EMIRATES" in a narrow column) must not grow it. */
+.ueca-select-value {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Carries what <option value="">'s styling used to: nothing is chosen, and that reads as absent
+   rather than as a choice the user made. */
+.ueca-select-value-placeholder {
+    color: var(--ueca-sel-muted);
+    font-style: italic;
+}
+
+.ueca-select-input:hover:not(:disabled) {
+    border-color: var(--ueca-sel-line-active);
+}
+
+.ueca-select-input:focus-visible {
+    border-color: var(--ueca-sel-line-active);
+    box-shadow: var(--ueca-input-focus-shadow, none);
+}
+
+.ueca-select-input:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+    color: var(--ueca-sel-muted);
+}
+
+/* Outlined variant (default) */
+.ueca-select-outlined .ueca-select-input {
+    border: var(--ueca-hairline) solid var(--ueca-sel-line);
+    background-color: var(--ueca-sel-bg);
+}
+
+/* This variant's `border` shorthand resets border-color at the same specificity as the generic
+   hover/focus rules above, so the interactive outline has to be restated at the variant's level. */
+.ueca-select-outlined .ueca-select-input:hover:not(:disabled),
+.ueca-select-outlined .ueca-select-input:focus-visible {
+    border-color: var(--ueca-sel-line-active);
+}
+
+/* Filled variant */
+.ueca-select-filled .ueca-select-input {
+    border: none;
+    border-bottom: var(--ueca-hairline) solid var(--ueca-sel-line);
+    border-radius: var(--ueca-radius-md) var(--ueca-radius-md) 0 0;
+    background-color: var(--ueca-ink-hover);
+}
+
+.ueca-select-filled .ueca-select-input:hover:not(:disabled) {
+    background-color: var(--ueca-hover);
+}
+
+.ueca-select-filled .ueca-select-input:focus-visible {
+    border-bottom-color: var(--ueca-sel-line-active);
+}
+
+/* Standard variant */
+.ueca-select-standard .ueca-select-input {
+    border: none;
+    border-bottom: var(--ueca-hairline) solid var(--ueca-sel-line);
+    border-radius: 0;
+    background-color: transparent;
+}
+
+.ueca-select-standard .ueca-select-input:hover:not(:disabled) {
+    border-bottom-color: var(--ueca-sel-line-active);
+}
+
+.ueca-select-standard .ueca-select-input:focus-visible {
+    border-bottom-color: var(--ueca-sel-line-active);
+}
+
+/* OPEN — the chrome a pointer user gets, and it has to be its own state rather than a focus one.
+   A native <select> matched :focus-visible on a mouse click; a <button> deliberately does not (the
+   measured table in docs/raw/css-practices.md#focus-indicators), so clicking to open would otherwise
+   say nothing. "Open" is the more accurate claim anyway: the ring still means "the keyboard is
+   here". Placed after the variants so it beats their border shorthands on source order, and before
+   the error rules so an invalid select keeps its own colour. */
+.ueca-select-open .ueca-select-input {
+    border-color: var(--ueca-sel-line-active);
+    border-bottom-color: var(--ueca-sel-line-active);
+    box-shadow: var(--ueca-input-focus-shadow, none);
+}
+
+/* Error state */
+.ueca-select-error .ueca-select-input,
+.ueca-select-error .ueca-select-input:hover:not(:disabled),
+.ueca-select-error .ueca-select-input:focus-visible,
+.ueca-select-error.ueca-select-filled .ueca-select-input,
+.ueca-select-error.ueca-select-standard .ueca-select-input {
+    border-color: var(--ueca-sel-error);
+    border-bottom-color: var(--ueca-sel-error);
+    box-shadow: none;
+}
+
+/* The group above deletes the focus glow so the error colour keeps the border, which would leave a
+   focused invalid select looking exactly like an unfocused one — precisely where the cue matters
+   most. Restore the glow rather than adding a ring: the input family has ONE way of saying "the
+   keyboard is here", and a second one for the error state makes it the odd control out. Restated
+   rather than tokenised because a box-shadow's colour cannot be swapped without its geometry; the
+   geometry mirrors --ueca-input-focus-shadow deliberately. Same rule as textField.css. */
+.ueca-select-error .ueca-select-input:focus-visible {
+    box-shadow: 0 1px 4px color-mix(in srgb, var(--ueca-sel-error) 30%, transparent);
+}
+
+/* Disabled state */
+.ueca-select-disabled .ueca-select-label {
+    color: var(--ueca-sel-muted);
+}
+
+/* Read-only: the element has to be `disabled` (a native <select> has no readOnly), so the disabled
+   fade above is undone and the control repainted as "fixed, still readable" — a filled ground with
+   the value in full ink. Same treatment as a read-only TextField. */
+.ueca-select-readonly .ueca-select-input:disabled {
+    opacity: 1;
+    color: var(--ueca-sel-ink);
+    background-color: var(--ueca-input-readonly-bg, var(--ueca-bg));
+    cursor: default;
+}
+
+/* Helper text */
+/* The same helper type every input uses — see textField.css. */
+.ueca-select-helper-text {
+    font-family: var(--ueca-font-ui);
+    font-size: var(--ueca-text-sm);
+    line-height: var(--ueca-leading-snug);
+    color: var(--ueca-ink-dim);
+}
+
+.ueca-select-helper-text-error {
+    color: var(--ueca-sel-error);
+}
+
+/* Size variants. Small changes the type only: the padding is the base rule's, so it answers
+   --ueca-select-padding as the medium size does, rather than restating the fallback over a theme's value. */
+.ueca-select-small .ueca-select-input {
+    font-size: var(--ueca-text-xs);
+}
+
+/* ============================================================
+   The listbox.
+
+   This is ours because it cannot be Chrome's: a native <select>'s dropdown is an OS-level window
+   whose border and selection highlight follow the BROWSER's colour scheme, not the page's, so
+   under the dark theme it drew a near-white edge and a light-blue highlight that no page CSS could
+   reach. See the header of select.tsx.
+
+   The rows follow this app's OWN menu language (menuItem.css) rather than imitating an OS widget.
+   ============================================================ */
+
+/* A panel for the list, not a card: the rows own the padding, and the list sizes itself (below)
+   rather than taking the popover's own 180–420px range. */
+.ueca-popover.ueca-select-popover {
+    padding: 0;
+    min-width: 0;
+    max-width: none;
+    overflow: hidden;
+}
+
+.ueca-select-listbox {
+    /* The width a native dropdown takes: never narrower than the trigger (a min-width set inline at
+       open, which beats this cap when the trigger is the wider of the two), and otherwise as wide as
+       the longest option, up to the popover's usual 420px or the viewport less the overlay margins
+       (8px a side) and the popover's border. A cap, not a fixed width, so an app can move it in its
+       own CSS. */
+    max-width: min(420px, calc(100vw - 16px - 2 * var(--ueca-hairline)));
+    /* About nine rows: short lists never scroll, and the 70-country list does not cover the
+       screen. A local measurement, like the auth card's width — not a scale worth a token. */
+    max-height: 288px;
+    overflow-y: auto;
+    padding: var(--ueca-space-tiny) 0;
+    font-family: var(--ueca-font-ui);
+    font-size: var(--ueca-select-size, var(--ueca-text-xs));
+}
+
+.ueca-select-option {
+    display: flex;
+    align-items: center;
+    min-height: var(--ueca-input-height, var(--ueca-control-h-md));
+    padding: var(--ueca-space-default) var(--ueca-space-small);
+    color: var(--ueca-ink);
+    cursor: pointer;
+    /* An option longer than the list's cap wraps onto a second line rather than ending in an
+       ellipsis: it has to be read to be chosen ("Dec 1, 2026, 12:42 PM: Add a sign-in screen…"),
+       and an unbroken run (a path, a URL) breaks too instead of overflowing the panel. */
+    white-space: normal;
+    overflow-wrap: anywhere;
+    /* NAMED, never `all` — see the note in checkbox.css. */
+    transition: background-color var(--ueca-motion-fast) var(--ueca-ease),
+        color var(--ueca-motion-fast) var(--ueca-ease);
+}
+
+/* One highlight, not two: hovering MOVES the active row, so the pointer and the keyboard can never
+   point at different rows and there is nothing to reconcile. This is also why there is no separate
+   :hover rule — it would be a second answer to the same question. */
+.ueca-select-option.ueca-active {
+    background-color: var(--ueca-hover);
+}
+
+/* The chosen row stays legible as chosen while the keyboard is somewhere else. */
+.ueca-select-option.ueca-selected {
+    color: var(--ueca-accent);
+    font-weight: var(--ueca-weight-semibold);
+}
+
+.ueca-select-option.ueca-disabled {
+    color: var(--ueca-ink-disabled);
+    cursor: not-allowed;
+}
+/* Dialog backdrop — high z-index so it sits above any screen HUD/canvas
+   (e.g. absolutely-positioned screen layers in the shared root stacking context).
+   --ueca-overlay-z is the band this instance holds while open (overlayStack.ts), so a dialog raised
+   from inside a drawer covers it. The token is only the fallback for a dialog holding no band. */
+.ueca-dialog-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: var(--ueca-overlay-z, var(--ueca-z-dialog-backdrop));
+    background-color: var(--ueca-scrim);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: fadeIn var(--ueca-motion-base) var(--ueca-ease);
+}
+
+/* Suspended, not closed — see Dialog's `hidden`. `display: none` rather than an unmount because the
+   dialog must keep the stacking band it is holding: a dialog raised from inside an edit drawer that
+   released its band here would come back UNDER that drawer. It also stops two scrims stacking into
+   a near-black page when the dialog opens a drawer of its own. */
+.ueca-dialog-backdrop.ueca-dialog-hidden {
+    display: none;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+/* Dialog container. The chrome is theme-overridable exactly as the
+   Drawer's is: a theme can make it a flat card edged by a hairline ring in the shadow rather than
+   by a border. Every default below is the designed look, so a theme that sets nothing changes
+   nothing. */
+.ueca-dialog {
+    background-color: var(--ueca-dialog-bg, var(--ueca-surface));
+    color: var(--ueca-ink);
+    border: var(--ueca-dialog-border, var(--ueca-hairline) solid var(--ueca-border));
+    border-radius: var(--ueca-dialog-radius, var(--ueca-radius-xl));
+    font-family: var(--ueca-font-ui);
+    box-shadow: var(--ueca-dialog-shadow, var(--ueca-shadow-4));
+    display: flex;
+    flex-direction: column;
+    margin: var(--ueca-space-large);
+    position: relative;
+    overflow-y: auto;
+    animation: slideIn var(--ueca-motion-base) var(--ueca-ease);
+}
+
+/* The panel takes focus from code when the dialog opens, so assistive technology starts inside it.
+   It is a container, not a control, so it draws no ring — the dialog itself is what shows. */
+.ueca-dialog:focus-visible {
+    outline: none;
+}
+
+@keyframes slideIn {
+    from {
+        transform: scale(0.9);
+        opacity: 0;
+    }
+    to {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+/* Max width variants */
+.ueca-dialog-max-xs {
+    max-width: 444px;
+}
+
+/* The rung the AlertDialog rides on, and the only one a theme can retune, e.g. to a narrower
+   message box. */
+.ueca-dialog-max-sm {
+    max-width: var(--ueca-dialog-max-sm, 600px);
+}
+
+.ueca-dialog-max-md {
+    max-width: 900px;
+}
+
+.ueca-dialog-max-lg {
+    max-width: 1200px;
+}
+
+.ueca-dialog-max-xl {
+    max-width: 1536px;
+}
+
+/* Full width */
+.ueca-dialog-fullwidth {
+    width: calc(100% - 64px);
+}
+
+/* Full screen */
+.ueca-dialog-fullscreen {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    border-radius: 0;
+    max-width: none;
+}
+
+/* Dialog sections. The three bands are separated by hairlines here; a theme whose message box is
+   ONE padded column can run them flush — so the separators and the paddings are tokens too. Such a
+   theme's gaps are set band-by-band: the gap below the title comes from the content's own top
+   padding, and the gap above the actions from the content's bottom padding, which keeps a dialog
+   with no action bar correctly padded at the foot. */
+.ueca-dialog-title {
+    padding: var(--ueca-dialog-title-pad, var(--ueca-space-small) var(--ueca-space-medium));
+    flex-shrink: 0;
+    border-bottom: var(--ueca-dialog-title-border, var(--ueca-hairline) solid var(--ueca-border));
+    color: var(--ueca-ink);
+    font-size: var(--ueca-dialog-title-font, inherit);
+    font-weight: var(--ueca-dialog-title-weight, var(--ueca-weight-bold));
+    letter-spacing: var(--ueca-dialog-title-tracking, var(--ueca-tracking-wide));
+}
+
+/* The × — its own size and ink, because a theme may want a bare grey glyph rather than the
+   40px hit target the IconButton ladder gives it. Defaults repeat the medium rung exactly. */
+.ueca-dialog-title .ueca-icon-button {
+    width: var(--ueca-dialog-close-box, var(--ueca-control-h-md));
+    height: var(--ueca-dialog-close-box, var(--ueca-control-h-md));
+    color: var(--ueca-dialog-close-ink, var(--ueca-ink-disabled));
+}
+
+.ueca-dialog-title .ueca-icon-button svg {
+    width: var(--ueca-dialog-close-icon, var(--ueca-icon-xl));
+    height: var(--ueca-dialog-close-icon, var(--ueca-icon-xl));
+}
+
+.ueca-dialog-content {
+    flex: 1 1 auto;
+    padding: var(--ueca-dialog-content-pad, var(--ueca-space-medium));
+    overflow-y: auto;
+}
+
+.ueca-dialog-content-text {
+    color: var(--ueca-ink);
+    font-size: var(--ueca-dialog-content-font, inherit);
+    line-height: var(--ueca-dialog-content-leading, var(--ueca-leading-normal));
+    overflow-wrap: anywhere;
+}
+
+.ueca-dialog-actions {
+    display: flex;
+    align-items: center;
+    padding: var(--ueca-dialog-actions-pad, var(--ueca-space-default));
+    flex-shrink: 0;
+    border-top: var(--ueca-dialog-actions-border, var(--ueca-hairline) solid var(--ueca-border));
+}
+/* AlertDialog — the two things the message box owns that the plain Dialog does not: how big the
+   severity glyph is, and whether the heading follows that glyph's colour. Both default to the look
+   the app was designed with, so only a theme that sets the token changes anything. */
+
+/* A theme's glyph may be off the icon ladder (30px, say) — hence a length, not a rung.
+   `display: block` is load-bearing: an inline SVG sits on the text baseline and reserves descender
+   space under itself, which made the heading row ~5px taller than the glyph it contains. */
+.ueca-alert-dialog-icon svg {
+    display: block;
+    width: var(--ueca-dialog-icon-size, var(--ueca-icon-xl));
+    height: var(--ueca-dialog-icon-size, var(--ueca-icon-xl));
+}
+
+/* The details panel's payload is a message plus a call stack: monospace, never re-wrapped, and
+   scrolling sideways rather than folding. It shares the dialog's message type, since it IS that
+   message with the stack appended. A <pre> inherits no family, so it would fall back to the
+   browser's default mono; this uses the app's own face instead. */
+.ueca-alert-dialog-details {
+    margin: 0;
+    font-family: var(--ueca-font-mono);
+    font-size: var(--ueca-dialog-content-font, inherit);
+    line-height: var(--ueca-dialog-content-leading, var(--ueca-leading-normal));
+    white-space: pre;
+    overflow-x: auto;
+}
+
+/* --ueca-alert-severity is published by the title view as a custom property. A theme that pins
+   --ueca-alert-title-ink overrules it and the icon carries the severity alone: red triangle, but a
+   heading in the same ink as every other heading. */
+.ueca-alert-dialog-title {
+    color: var(--ueca-alert-title-ink, var(--ueca-alert-severity, inherit));
+}
+
+/* The details panel's heading is a SEPARATE rule, not the dialog's: a theme may tint this one and
+   not the other. The panel has no glyph — the dialog behind it already showed one — so its colour
+   is the only thing naming the severity, whereas in the dialog the glyph does that job and the
+   heading stays body ink. */
+.ueca-alert-details-title {
+    color: var(--ueca-alert-details-title-ink, var(--ueca-alert-severity, inherit));
+}
+/* Drawer backdrop — above the Dialog backdrop (1300) so a details drawer launched FROM a dialog
+   dims and overlays it. */
+.ueca-drawer-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: var(--ueca-scrim);
+    animation: fadeIn var(--ueca-motion-base) var(--ueca-ease);
+    z-index: var(--ueca-overlay-z, var(--ueca-z-drawer));
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+/* Drawer container */
+.ueca-drawer {
+    position: fixed;
+    background-color: var(--ueca-surface);
+    color: var(--ueca-ink);
+    border: var(--ueca-drawer-border, var(--ueca-hairline) solid var(--ueca-border));
+    font-family: var(--ueca-font-ui);
+    box-shadow: var(--ueca-drawer-shadow, var(--ueca-shadow-4));
+    transition: transform var(--ueca-motion-slower) var(--ueca-ease);
+    display: flex;
+    flex-direction: column;
+    z-index: var(--ueca-overlay-z, var(--ueca-z-drawer-panel));
+}
+
+/* A modal drawer's panel takes focus from code when it opens, so assistive technology starts inside
+   it. It is a container, not a control, so it draws no ring — the panel itself is what shows. */
+.ueca-drawer:focus-visible {
+    outline: none;
+}
+
+/* Anchor positions */
+/* The `width` prop still wins (it is an inline style); the token is the theme default, and takes
+   any CSS length — a theme may size drawers as a share of the viewport rather than a fixed pixel
+   width. */
+.ueca-drawer-anchor-left {
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: var(--ueca-drawer-w, 280px);
+}
+
+.ueca-drawer-anchor-left.ueca-drawer-closed {
+    transform: translateX(-100%);
+}
+
+.ueca-drawer-anchor-left.ueca-drawer-open {
+    transform: translateX(0);
+}
+
+.ueca-drawer-anchor-right {
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: var(--ueca-drawer-w, 280px);
+}
+
+.ueca-drawer-anchor-right.ueca-drawer-closed {
+    transform: translateX(100%);
+}
+
+.ueca-drawer-anchor-right.ueca-drawer-open {
+    transform: translateX(0);
+}
+
+.ueca-drawer-anchor-top {
+    top: 0;
+    left: 0;
+    right: 0;
+}
+
+.ueca-drawer-anchor-top.ueca-drawer-closed {
+    transform: translateY(-100%);
+}
+
+.ueca-drawer-anchor-top.ueca-drawer-open {
+    transform: translateY(0);
+}
+
+.ueca-drawer-anchor-bottom {
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 400px;
+    max-height: 60vh;
+}
+
+.ueca-drawer-anchor-bottom.ueca-drawer-closed {
+    transform: translateY(100%);
+}
+
+.ueca-drawer-anchor-bottom.ueca-drawer-open {
+    transform: translateY(0);
+}
+
+/* Drawer sections */
+.ueca-drawer-title {
+    padding: var(--ueca-drawer-title-pad, var(--ueca-space-medium) var(--ueca-space-medium));
+    min-height: var(--ueca-drawer-title-h, auto);
+    box-sizing: border-box;
+    flex-shrink: 0;
+    border-bottom: var(--ueca-hairline) solid var(--ueca-border);
+    color: var(--ueca-ink);
+    font-size: var(--ueca-drawer-title-font, var(--ueca-text-xl));
+    font-weight: var(--ueca-drawer-title-weight, var(--ueca-weight-bold));
+    letter-spacing: var(--ueca-drawer-title-tracking, var(--ueca-tracking-wide));
+}
+
+.ueca-drawer-content {
+    flex: 1 1 auto;
+    padding: var(--ueca-drawer-content-pad, var(--ueca-space-medium));
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+    min-height: 0;
+    color: var(--ueca-ink);
+}
+
+.ueca-drawer-actions {
+    padding: var(--ueca-drawer-actions-pad, var(--ueca-space-small) var(--ueca-space-medium));
+    flex-shrink: 0;
+    border-top: var(--ueca-hairline) solid var(--ueca-border);
+    background-color: var(--ueca-drawer-actions-bg, var(--ueca-hover));
+}/* UploadProgressDialog. The heading glyph matches AlertDialog's severity glyph in size, so an upload
+   reads as one of the app's dialogs rather than a stranger to them. */
+
+.ueca-upload-progress-icon {
+    display: inline-flex;
+    font-size: var(--ueca-dialog-icon-size, var(--ueca-icon-xl));
+}
+
+.ueca-upload-progress-file {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+}
+
+.ueca-upload-progress-size {
+    color: var(--ueca-ink-dim);
+    white-space: nowrap;
+}
+/* Snackbar container — top of the overlay ladder so transient toasts show above any screen HUD/
+   overlay and even over dialogs/drawers. */
+.ueca-snackbar {
+    position: fixed;
+    z-index: var(--ueca-z-toast);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+
+/* Relative positioning mode for stacked toasts */
+.ueca-snackbar.ueca-snackbar-relative {
+    position: relative;
+    top: auto;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    transform: none;
+    width: 100%;
+}
+
+.ueca-snackbar>* {
+    pointer-events: auto;
+}
+
+/* Position variants */
+.ueca-snackbar-top-left {
+    top: 24px;
+    left: 24px;
+}
+
+.ueca-snackbar-top-center {
+    top: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.ueca-snackbar-top-right {
+    top: 24px;
+    right: 24px;
+}
+
+.ueca-snackbar-bottom-left {
+    bottom: 24px;
+    left: 24px;
+}
+
+.ueca-snackbar-bottom-center {
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.ueca-snackbar-bottom-right {
+    bottom: 24px;
+    right: 24px;
+}
+
+/* Transition animation */
+.ueca-snackbar-transition {
+    animation: slideInFromRight var(--ueca-motion-slower) var(--ueca-ease);
+}
+
+.ueca-snackbar-top-left.ueca-snackbar-transition,
+.ueca-snackbar-bottom-left.ueca-snackbar-transition {
+    animation: slideInFromLeft var(--ueca-motion-slower) var(--ueca-ease);
+}
+
+.ueca-snackbar-top-center.ueca-snackbar-transition,
+.ueca-snackbar-bottom-center.ueca-snackbar-transition {
+    animation: slideInFromBottom var(--ueca-motion-slower) var(--ueca-ease);
+}
+
+/* A toast in a STACK (relative mode) comes in from the edge the stack is anchored to, which the stack
+   names on itself with data-enter-from (AppAlertManager). Without it every stacked toast slid in from
+   the right: right for a top-right stack, a sideways swoop into a centred or a left one. The centred
+   snackbar's own keyframes cannot serve: they carry the fixed snackbar's translateX(-50%). */
+[data-enter-from="top"] .ueca-snackbar-relative.ueca-snackbar-transition {
+    animation: snackbarInFromTop var(--ueca-motion-slower) var(--ueca-ease);
+}
+
+[data-enter-from="bottom"] .ueca-snackbar-relative.ueca-snackbar-transition {
+    animation: snackbarInFromBelow var(--ueca-motion-slower) var(--ueca-ease);
+}
+
+[data-enter-from="left"] .ueca-snackbar-relative.ueca-snackbar-transition {
+    animation: slideInFromLeft var(--ueca-motion-slower) var(--ueca-ease);
+}
+
+@keyframes snackbarInFromTop {
+    from {
+        transform: translateY(-100%);
+        opacity: 0;
+    }
+
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+@keyframes snackbarInFromBelow {
+    from {
+        transform: translateY(100%);
+        opacity: 0;
+    }
+
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+@keyframes slideInFromRight {
+    from {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+@keyframes slideInFromLeft {
+    from {
+        transform: translateX(-100%);
+        opacity: 0;
+    }
+
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+@keyframes slideInFromBottom {
+    from {
+        transform: translate(-50%, 100%);
+        opacity: 0;
+    }
+
+    to {
+        transform: translate(-50%, 0);
+        opacity: 1;
+    }
+}
+
+/* Snackbar content */
+.ueca-snackbar-content {
+    display: flex;
+    align-items: center;
+    background-color: var(--ueca-surface);
+    color: var(--ueca-ink);
+    border-radius: var(--ueca-radius-sm);
+    padding: var(--ueca-space-default) var(--ueca-space-small);
+    /* The ring comes first because a Snackbar draws no border of its own — on a dark theme the
+       shadow alone would leave it with no edge against the surface behind it. */
+    box-shadow: var(--ueca-ring), var(--ueca-shadow-3);
+    min-width: 288px;
+    max-width: 568px;
+}
+
+.ueca-snackbar-message {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    padding: var(--ueca-space-default) 0;
+}
+
+.ueca-snackbar-action {
+    margin-left: var(--ueca-space-small);
+    margin-right: -8px;
+}/* Alert base styles */
+.ueca-alert {
+    /* The containing block of the clipped severity word below. Without it the word's is the nearest
+       positioned ancestor, often the page: it sat at its place in the flow outside any scrolling
+       area, and an alert far down a scrolled panel made the whole document taller (a second,
+       outer scrollbar). */
+    position: relative;
+    display: flex;
+    align-items: center;
+    padding: var(--ueca-space-default) var(--ueca-space-small);
+    border-radius: var(--ueca-radius-sm);
+    font-size: var(--ueca-text-md);
+    line-height: var(--ueca-leading-normal);
+}
+
+.ueca-alert-icon {
+    display: flex;
+    align-items: center;
+    margin-right: 12px;
+    padding: var(--ueca-space-default) 0;
+    opacity: 0.9;
+}
+
+/* The severity's word, for a screen reader only: the icon says it to the eye. Clipped to nothing
+   rather than `display: none`, which would hide it from the reader too. */
+.ueca-alert-severity {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.ueca-alert-message {
+    flex: 1;
+    min-width: 0;              /* allow the flex child to shrink so long text wraps */
+    overflow-wrap: anywhere;   /* break long unbroken tokens (e.g. URLs, error strings) */
+    word-break: break-word;
+    padding: var(--ueca-space-default) 0;
+}
+
+.ueca-alert-action {
+    display: flex;
+    align-items: flex-start;
+    padding: var(--ueca-space-tiny) 0 0 var(--ueca-space-small);
+    margin-left: auto;
+    margin-right: -8px;
+}
+
+/* Standard variant — the status ramp from themes.css. The `-ink` stop rather than the raw status
+   colour: the raw colour on its own tint is unreadable in light themes. */
+.ueca-alert-standard.ueca-alert-success {
+    background-color: var(--ueca-success-bg);
+    color: var(--ueca-success-ink);
+}
+
+.ueca-alert-standard.ueca-alert-info {
+    background-color: var(--ueca-info-bg);
+    color: var(--ueca-info-ink);
+}
+
+.ueca-alert-standard.ueca-alert-warning {
+    background-color: var(--ueca-warning-bg);
+    color: var(--ueca-warning-ink);
+}
+
+.ueca-alert-standard.ueca-alert-error {
+    background-color: var(--ueca-error-bg);
+    color: var(--ueca-error-ink);
+}
+
+/* Filled variant */
+.ueca-alert-filled.ueca-alert-success {
+    background-color: var(--ueca-success);
+    color: var(--ueca-ink-on-accent);
+}
+
+.ueca-alert-filled.ueca-alert-info {
+    background-color: var(--ueca-info);
+    color: var(--ueca-ink-on-accent);
+}
+
+.ueca-alert-filled.ueca-alert-warning {
+    background-color: var(--ueca-warning);
+    color: var(--ueca-ink-on-accent);
+}
+
+.ueca-alert-filled.ueca-alert-error {
+    background-color: var(--ueca-error);
+    color: var(--ueca-ink-on-accent);
+}
+
+/* Outlined variant */
+.ueca-alert-outlined {
+    border: var(--ueca-hairline) solid;
+    background-color: transparent;
+}
+
+.ueca-alert-outlined.ueca-alert-success {
+    border-color: var(--ueca-success-border);
+    color: var(--ueca-success-ink);
+}
+
+.ueca-alert-outlined.ueca-alert-info {
+    border-color: var(--ueca-info-border);
+    color: var(--ueca-info-ink);
+}
+
+.ueca-alert-outlined.ueca-alert-warning {
+    border-color: var(--ueca-warning-border);
+    color: var(--ueca-warning-ink);
+}
+
+.ueca-alert-outlined.ueca-alert-error {
+    border-color: var(--ueca-error-border);
+    color: var(--ueca-error-ink);
+}
+/* MenuList — vertical run of menu rows. The hosting Popover provides the panel chrome; adding
+   className="ueca-popover-menu" to that Popover swaps its content padding for these gutters. */
+
+.ueca-menulist {
+    display: flex;
+    flex-direction: column;
+    min-width: 180px;
+    padding: var(--ueca-space-tiny) 0;
+}
+
+.ueca-menu-separator {
+    height: var(--ueca-hairline);
+    margin: var(--ueca-space-tiny) 0;
+    background-color: var(--ueca-border);
+}
+
+/* A popover hosting a menu: rows own their horizontal padding, so the panel keeps none. */
+.ueca-popover.ueca-popover-menu {
+    padding: 0;
+    max-width: 320px;
+}
+/* MenuItem — one menu row. Hover carries the affordance (no roving active-index: rows are real
+   buttons, so pointer and keyboard focus are native), and :focus-visible mirrors it for keyboard
+   users. Ported from the retired singleton menu's row styling. */
+
+.ueca-menuitem {
+    display: flex;
+    align-items: center;
+    gap: var(--ueca-space-default);
+    width: 100%;
+    padding: var(--ueca-space-default) var(--ueca-space-small);
+
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--ueca-ink);
+    font-family: var(--ueca-font-ui);
+    font-size: var(--ueca-text-sm);
+    line-height: var(--ueca-leading-snug);
+    text-align: left;
+    cursor: pointer;
+}
+
+.ueca-menuitem:hover:not(:disabled),
+.ueca-menuitem:focus-visible:not(:disabled) {
+    background-color: var(--ueca-hover);
+    color: var(--ueca-accent);
+}
+
+/* …and something focus does that hover does not, so arrowing down a menu is distinguishable from
+   the pointer sitting on a row. Inset: a menu row is flush to the popover's clipped edge. */
+.ueca-menuitem:focus-visible:not(:disabled) {
+    outline: none;
+    box-shadow: inset 0 0 0 var(--ueca-stroke-emphasis) var(--ueca-focus-ring);
+}
+
+.ueca-menuitem:disabled {
+    color: var(--ueca-ink-disabled);
+    cursor: not-allowed;
+}
+
+.ueca-menuitem.ueca-danger:not(:disabled) {
+    color: var(--ueca-error-ink);
+}
+
+.ueca-menuitem.ueca-danger:hover:not(:disabled),
+.ueca-menuitem.ueca-danger:focus-visible:not(:disabled) {
+    background-color: var(--ueca-error-bg);
+    color: var(--ueca-error-ink);
+}
+
+/* Fixed gutter so labels line up whether or not a row has an icon. */
+.ueca-menuitem-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--ueca-icon-sm);
+    flex: none;
+}
+
+.ueca-menuitem-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ueca-menuitem-shortcut {
+    flex: none;
+    color: var(--ueca-ink-dim);
+    font-family: var(--ueca-font-mono);
+    font-size: var(--ueca-text-2xs);
+}
+.ueca-nav-link {
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+    transition: color var(--ueca-motion-base) var(--ueca-ease), text-decoration var(--ueca-motion-base) var(--ueca-ease);
+}
+
+.ueca-nav-link:hover {
+    opacity: 0.8;
+}
+
+.ueca-nav-link.ueca-nav-link-underline-none {
+    text-decoration: none;
+}
+
+.ueca-nav-link.ueca-nav-link-underline-hover {
+    text-decoration: none;
+}
+
+.ueca-nav-link.ueca-nav-link-underline-hover:hover {
+    text-decoration: underline;
+}
+
+.ueca-nav-link.ueca-nav-link-underline-always {
+    text-decoration: underline;
+}
+
+.ueca-nav-link-disabled {
+    color: var(--ueca-disabled-ink);
+    cursor: default;
+}
+
+/* Focus. A NavLink is a bare <a> that inherits its type from the caller, so the ring is the only
+   thing it can own — breadcrumb crumbs and the top bar's links had no indicator but the UA ring.
+   The radius is set here because an <a> has none of its own and a square ring on a text link
+   reads as a border. */
+.ueca-nav-link:focus-visible {
+    outline: var(--ueca-stroke-emphasis) solid var(--ueca-focus-ring);
+    outline-offset: 2px;
+    border-radius: var(--ueca-radius-sm);
+}
+.ueca-nav-item {
+    position: relative;
+    /* A label is a label, not a horizontal scroll. `anywhere` rather than `break-word`: only
+       `anywhere` lowers the min-content width, and the label sits in a flex row whose floor is
+       exactly that - so with `break-word` a long identifier still forces the rail wider. This
+       is the backstop; a label should be written to break at a space of its own accord. */
+    overflow-wrap: anywhere;
+    /* Set here rather than inherited: the parent <a> carries an inline accent colour, and a
+       sidebar of 20-odd all-blue links has no hierarchy. A rule on the element itself beats
+       the inherited inline value. */
+    color: var(--ueca-ink-dim);
+    font-size: var(--ueca-text-md);
+    background-color: transparent;
+    transition: background-color var(--ueca-motion-base) var(--ueca-ease),
+                color var(--ueca-motion-base) var(--ueca-ease);
+}
+
+.ueca-nav-item:hover:not(.ueca-disabled) {
+    background-color: var(--ueca-nav-item-hover);
+    color: var(--ueca-ink);
+}
+
+/* .disabled, not :disabled - this is a div, so the pseudo-class never matched. */
+.ueca-nav-item.ueca-disabled {
+    color: var(--ueca-nav-item-disabled);
+}
+
+.ueca-nav-item.ueca-active:not(.ueca-disabled) {
+    background-color: var(--ueca-nav-item-active);
+    color: var(--ueca-ink);
+    font-weight: var(--ueca-weight-medium);
+}
+
+/* The spine marker. Amber, because it reports position in the guide rather than offering an
+   action - the same distinction the whole palette is built on. */
+.ueca-nav-item.ueca-active:not(.ueca-disabled)::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    width: 3px;
+    background: var(--ueca-marker);
+}
+
+/* Focus lands on the <a> around the row, and an outward ring there was cut off: the rows sit flush
+   with the sidebar rail, which clips, so the ring lost both sides (and its top or bottom when the
+   focused row was scrolled to the edge). The ring is drawn inside the row instead, on the element
+   that looks like the control, as the hover and active fills are. */
+.ueca-nav-item-host .ueca-nav-link:focus-visible {
+    outline: none;
+}
+
+.ueca-nav-item-host .ueca-nav-link:focus-visible .ueca-nav-item {
+    outline: var(--ueca-stroke-emphasis) solid var(--ueca-focus-ring);
+    outline-offset: calc(-1 * var(--ueca-stroke-emphasis));
+}
+.ueca-nav-item-expandable {
+    position: relative;
+    display: flex;
+    align-items: center;
+    color: var(--ueca-ink);
+    font-family: var(--ueca-font-display);
+    font-size: var(--ueca-text-sm);
+    font-weight: var(--ueca-weight-semibold);
+    letter-spacing: var(--ueca-tracking-wide);
+    text-transform: uppercase;
+    transition: background-color var(--ueca-motion-base) var(--ueca-ease),
+                color var(--ueca-motion-base) var(--ueca-ease);
+    border-radius: var(--ueca-radius-sm);
+    user-select: none;
+}
+
+.ueca-nav-item-expandable:hover {
+    background-color: var(--ueca-nav-item-hover);
+}
+
+/* The group heading reads as a section label, so an active descendant tints the text rather
+   than filling the row - the filled row belongs to the chapter that is actually open. */
+.ueca-nav-item-expandable.ueca-active {
+    background-color: transparent;
+    color: var(--ueca-ink);
+}
+
+/* Inside the heading, as NavItem's rows draw theirs: the heading is flush with the sidebar rail,
+   which clips, so an outward ring lost both sides. */
+.ueca-nav-item-expandable:focus-visible {
+    outline: var(--ueca-stroke-emphasis) solid var(--ueca-focus-ring);
+    outline-offset: calc(-1 * var(--ueca-stroke-emphasis));
+}
+.ueca-breadcrumbs {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--ueca-space-default);
+    padding: var(--ueca-space-default) 0;
+    list-style: none;
+    margin: 0;
+    font-size: var(--ueca-breadcrumb-font, inherit);
+}
+
+/* Theme hooks (e.g. trail size, CURRENT crumb in full ink rather than the disabled wash,
+   crumb icons in the accent). Defaults keep the designed look. */
+.ueca-breadcrumbs .ueca-nav-link-disabled {
+    color: var(--ueca-breadcrumb-current-ink, var(--ueca-disabled-ink));
+}
+
+.ueca-breadcrumbs .ueca-icon {
+    color: var(--ueca-breadcrumb-icon-ink, currentColor);
+}
+
+.ueca-breadcrumbs-separator {
+    display: flex;
+    align-items: center;
+    color: var(--ueca-ink-dim);
+    user-select: none;
+}
+
+.ueca-breadcrumbs-separator svg {
+    width: 20px;
+    height: 20px;
+    fill: currentColor;
+}
+/* Geometry and type are token-driven so a theme can put the strip on its own rung: the template's
+   tabs are 48px chips that reserve a 90px slot each, while a theme can make them bare labels with
+   no padding at all, spaced by the list's gap. */
+.ueca-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ueca-space-default);
+    padding: var(--ueca-tab-pad, var(--ueca-space-default) var(--ueca-space-small));
+    min-height: var(--ueca-tab-h, 48px);
+    min-width: var(--ueca-tab-min-w, 90px);
+    flex-shrink: 0;
+    background: transparent;
+    border: none;
+    border-bottom: var(--ueca-stroke-emphasis) solid transparent;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: var(--ueca-tab-font, var(--ueca-text-md));
+    font-weight: var(--ueca-tab-weight, var(--ueca-weight-medium));
+    text-transform: var(--ueca-tab-case, uppercase);
+    letter-spacing: var(--ueca-tab-tracking, var(--ueca-tracking-wide));
+    color: var(--ueca-ink-dim);
+    /* NAMED, never `all` — see the note in checkbox.css. */
+    transition: background-color var(--ueca-motion-base) var(--ueca-ease),
+        border-color var(--ueca-motion-base) var(--ueca-ease),
+        color var(--ueca-motion-base) var(--ueca-ease),
+        box-shadow var(--ueca-motion-base) var(--ueca-ease);
+    position: relative;
+    overflow: hidden;
+    white-space: nowrap;
+    text-align: center;
+}
+
+.ueca-tab:hover:not(:disabled) {
+    background-color: var(--ueca-tab-hover-bg, var(--ueca-hover));
+}
+
+/* A theme can tint the label on hover rather than washing the whole tab. Excluded on the selected
+   tab, which keeps its own ink. */
+.ueca-tab:hover:not(:disabled):not(.ueca-selected) {
+    color: var(--ueca-tab-hover-ink, var(--ueca-ink-dim));
+}
+
+.ueca-tab:disabled {
+    opacity: 0.38;
+    cursor: default;
+    pointer-events: none;
+}
+
+/* Ink and underline are separate tokens because a theme may paint them differently — darker text
+   under a lighter rule. --ueca-tab-selected-ink falls back to the underline colour, so a theme that
+   wants them the same still sets one token. */
+.ueca-tab.ueca-selected {
+    color: var(--ueca-tab-selected-ink, var(--ueca-tab-selected-color, var(--ueca-accent)));
+    border-bottom-color: var(--ueca-tab-selected-color, var(--ueca-accent));
+}
+
+.ueca-tab.ueca-invalid {
+    color: var(--ueca-tab-error-color, var(--ueca-error));
+}
+
+.ueca-tab.ueca-selected.ueca-invalid {
+    color: var(--ueca-tab-error-color, var(--ueca-error));
+    border-bottom-color: var(--ueca-tab-error-color, var(--ueca-error));
+}
+
+/* Icon positioning */
+.ueca-tab.ueca-icon-top {
+    flex-direction: column;
+}
+
+.ueca-tab.ueca-icon-bottom {
+    flex-direction: column-reverse;
+}
+
+.ueca-tab.ueca-icon-start {
+    flex-direction: row;
+}
+
+.ueca-tab.ueca-icon-end {
+    flex-direction: row-reverse;
+}
+
+.ueca-tab .ueca-tab-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: var(--ueca-icon-lg);
+}
+
+.ueca-tab .ueca-tab-icon svg {
+    width: 1em;
+    height: 1em;
+    fill: currentColor;
+}
+
+.ueca-tab .ueca-tab-label {
+    display: flex;
+    align-items: center;
+}
+
+/* Wrapped text */
+.ueca-tab.ueca-wrapped {
+    white-space: normal;
+    max-width: 160px;
+    flex-shrink: 1;
+}
+
+/* Vertical orientation adjustments */
+.ueca-tabs-vertical .ueca-tab {
+    min-width: 160px;
+    justify-content: flex-start;
+    padding: var(--ueca-space-default) var(--ueca-space-small);
+    border-bottom: none;
+    border-right: var(--ueca-stroke-emphasis) solid transparent;
+}
+
+.ueca-tabs-vertical .ueca-tab.ueca-selected {
+    border-right-color: var(--ueca-tab-selected-color, var(--ueca-accent));
+}
+
+.ueca-tabs-vertical .ueca-tab.ueca-selected.ueca-invalid {
+    border-right-color: var(--ueca-error);
+}
+
+/* Focus. INSET rather than an outline: a tab sits inside .ueca-tabs-scroller and
+   .ueca-tabs-wrapper, both overflow:hidden (tabsContainer.css:39, :51), so an outward outline is
+   silently clipped and the fix looks like it did nothing. Until now a tab's only indicator was the
+   UA ring — clipped by those same two ancestors. */
+.ueca-tab:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 var(--ueca-stroke-emphasis) var(--ueca-focus-ring);
+}
+/* A theme can inset the whole tab block top and bottom inside the screen's content area; the
+   template's sits flush. */
+.ueca-tabs-container {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    padding: var(--ueca-tabs-block-pad, 0);
+    box-sizing: border-box;
+}
+
+.ueca-tabs-container.ueca-horizontal {
+    flex-direction: column;
+}
+
+.ueca-tabs-container.ueca-vertical {
+    flex-direction: row;
+}
+
+/* Tabs header */
+.ueca-tabs-header {
+    display: flex;
+    position: relative;
+    border-bottom: var(--ueca-hairline) solid var(--ueca-tab-strip-line, var(--ueca-border));
+    /* No gap by default, beyond the focus bleed the content panel keeps below the rule; a theme can
+       space them further apart. */
+    margin-bottom: var(--ueca-tab-strip-gap, 0);
+}
+
+/* The header carries ueca-tabs-vertical itself, so this is a compound selector. Written as a descendant
+   one (`.ueca-tabs-vertical .ueca-tabs-header`) it asked for an ancestor that does not exist and never
+   matched: a vertical strip kept the horizontal rule under it and had no divider beside the panel. The
+   divider reads the same theme hook as that rule. */
+.ueca-tabs-header.ueca-tabs-vertical {
+    flex-direction: column;
+    border-bottom: none;
+    border-right: var(--ueca-hairline) solid var(--ueca-tab-strip-line, var(--ueca-border));
+}
+
+/* Tabs wrapper (for scrolling) */
+.ueca-tabs-wrapper {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    overflow: hidden;
+}
+
+.ueca-tabs-vertical .ueca-tabs-wrapper {
+    flex-direction: column;
+    align-items: stretch;
+}
+
+/* Tabs scroller */
+.ueca-tabs-scroller {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+    position: relative;
+}
+
+.ueca-tabs-scroller.ueca-scrollable {
+    overflow-x: auto;
+    scroll-behavior: smooth;
+    scrollbar-width: none; /* Firefox */
+    -ms-overflow-style: none; /* IE/Edge */
+}
+
+.ueca-tabs-scroller.ueca-scrollable::-webkit-scrollbar {
+    display: none; /* Chrome/Safari */
+}
+
+.ueca-tabs-vertical .ueca-tabs-scroller {
+    flex-direction: column;
+}
+
+.ueca-tabs-vertical .ueca-tabs-scroller.ueca-scrollable {
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+/* Tabs list */
+/* Tabs that carry their own padding need no gap; a theme with unpadded tabs spaces them here. */
+.ueca-tabs-list {
+    display: flex;
+    gap: var(--ueca-tab-gap, 0);
+    flex-wrap: nowrap;
+    min-width: min-content;
+}
+
+.ueca-tabs-list.ueca-fullWidth {
+    width: 100%;
+    min-width: 100%;
+}
+
+.ueca-tabs-list.ueca-fullWidth .ueca-tab {
+    flex: 1;
+    max-width: none;
+}
+
+.ueca-tabs-list.ueca-centered {
+    justify-content: center;
+    width: 100%;
+    min-width: 100%;
+}
+
+.ueca-tabs-vertical .ueca-tabs-list {
+    flex-direction: column;
+    width: 100%;
+    min-height: min-content;
+}
+
+/* Scroll buttons */
+.ueca-tabs-scroll-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    min-width: 40px;
+    flex-shrink: 0;
+    background: var(--ueca-surface);
+    border: none;
+    cursor: pointer;
+    color: var(--ueca-ink-dim);
+    transition: color var(--ueca-motion-base) var(--ueca-ease);
+}
+
+.ueca-tabs-scroll-button:hover:not(:disabled) {
+    color: var(--ueca-ink);
+}
+
+.ueca-tabs-scroll-button:disabled {
+    opacity: 0.38;
+    cursor: default;
+}
+
+.ueca-tabs-scroll-button svg {
+    width: 24px;
+    height: 24px;
+    fill: currentColor;
+}
+
+.ueca-tabs-vertical .ueca-tabs-scroll-button {
+    width: 100%;
+    height: 40px;
+    min-height: 40px;
+}
+
+/* The content panel scrolls, so it clips — and tab content starts flush against that edge, which
+   cut the focus ring off any control sitting there (measured at that edge: a
+   Switch lost all 4px of its ring on the left and 2.8px of the top). It therefore wears the shared
+   `ueca-focus-bleed` class from theme.css; `flex` and `overflow` come from the Col's own props.
+
+   Except at the top of a horizontal strip, where the bleed would pull the panel up under the strip
+   itself: the scrolled content then showed through the strip's bottom edge, across its rule and the
+   selected tab's underline. The panel is pulled up only as far as a theme's --ueca-tab-strip-gap leaves
+   room for; with no gap, the first row sits the bleed below the rule instead of flush against it. */
+.ueca-tabs-container.ueca-horizontal > .ueca-focus-bleed {
+    margin-top: calc(-1 * min(var(--ueca-focus-bleed), var(--ueca-tab-strip-gap, 0px)));
+}
+
+/* Beside a vertical strip the same happened sideways: content scrolled left slid under the divider, and
+   a control scrolled there covered the selected tab's marker and took the clicks on that edge of the
+   tab. Nothing spaces a vertical strip from its panel, so the panel is not pulled under it at all: its
+   first column sits the bleed to the right of the divider. */
+.ueca-tabs-container.ueca-vertical > .ueca-focus-bleed {
+    margin-left: 0;
+}
+
+/* The panel is in the tab order (the tabs pattern), so it shows focus too. Inside its edge, over the
+   bleed it reserves: the base ring, drawn outside, would run under the strip above it and past the
+   container's sides, where whatever hosts the tabs may clip it. An outline rather than an inset
+   shadow, because content scrolled under the edge would paint over a shadow. */
+.ueca-tabs-container > .ueca-focus-bleed:focus-visible {
+    outline: var(--ueca-stroke-emphasis) solid var(--ueca-focus-ring);
+    outline-offset: calc(-1 * var(--ueca-stroke-emphasis));
+}
+
+/* Same clipping as the tabs themselves, so the same inset ring. */
+.ueca-tabs-scroll-button:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 var(--ueca-stroke-emphasis) var(--ueca-focus-ring);
+}
+/* Panel — card chrome (border/bg/blur) + close button + title label.
+   Positioning, show/hide, and inner layout are the caller's (via className + content). */
+
+.ueca-panel {
+    position: relative;
+    background: var(--ueca-glass);
+    border: var(--ueca-hairline) solid var(--ueca-border);
+    border-radius: var(--ueca-radius-xl);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    font-family: var(--ueca-font-mono);
+}
+
+/* close (×) — top-right; the IconButton inside provides the glyph + hover */
+.ueca-panel-close {
+    position: absolute;
+    top: 7px;
+    right: 8px;
+    pointer-events: auto;
+    z-index: var(--ueca-z-hud);
+}
+
+/* title label — type comes from .ueca-label (applied alongside in the TSX). The
+   font-family override stays: .ueca-panel above sets the mono face on the whole
+   panel, and the title is the UI face. */
+.ueca-panel-title {
+    color: var(--ueca-accent-dim);
+    font-family: var(--ueca-font-ui);
+    margin-bottom: 9px;
+    padding-right: 24px; /* clear the close button */
+}
+/* Table — CSS grid, with each row `display: contents` so its cells become direct grid children.
+   That is what keeps columns aligned all the way down while a whole row still hovers and selects as
+   one unit. A row element generates no box of its own, so anything visual (background, border) must
+   be applied to the CELLS via the row's class, never to the row. */
+
+.ueca-table {
+    /* grid-template-columns is computed per column set and set inline. */
+    align-content: start;   /* rows keep their natural height instead of stretching to fill */
+    position: relative;
+}
+
+.ueca-table-row {
+    display: contents;
+}
+
+/* ---- header ---- */
+
+/* The --ueca-table-* tokens let a theme reskin the table chrome (a grey header band, sentence-case
+   headers, separator-less rows) without touching this file — every one falls back to the designed
+   look. Header HEIGHT is deliberately not themable: the filter row's sticky offset and the
+   virtualisation math (HEADER_ROW_HEIGHT) count on it. */
+.ueca-table-header-cell {
+    display: flex;
+    align-items: center;
+    gap: var(--ueca-space-tiny);
+    padding: 0 var(--ueca-table-cell-pad-x, var(--ueca-space-small));
+
+    /* Sticky against the table's own scroll container. Must sit on the CELLS: the row has no box.
+       z-index 2: above the sticky-column BODY cells (z 1) that pass beneath it. */
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    height: var(--ueca-control-h-md);   /* fixed, not min — the filter row and virtualisation offsets count on it */
+
+    background-color: var(--ueca-table-header-bg, var(--ueca-surface));
+    border-bottom: var(--ueca-table-header-border, var(--ueca-hairline) solid var(--ueca-border));
+
+    font-size: var(--ueca-table-header-font, var(--ueca-text-2xs));
+    font-weight: var(--ueca-table-header-weight, var(--ueca-weight-bold));
+    letter-spacing: var(--ueca-table-header-tracking, var(--ueca-tracking-widest));
+    text-transform: var(--ueca-table-header-case, uppercase);
+    color: var(--ueca-ink-dim);
+    white-space: nowrap;
+    user-select: none;
+}
+
+.ueca-table-header-cell.ueca-sortable {
+    cursor: pointer;
+}
+
+.ueca-table-header-cell.ueca-sortable:hover {
+    color: var(--ueca-accent);
+}
+
+.ueca-table-header-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* The sort indicator: the pair on a column the table is not sorted by, one arrow, in its place, on
+   the one it is. The pair takes the header's own ink, which follows its hover; it was the disabled
+   grey, 2.4:1 on a light header, under the 3:1 a state indicator needs. The sorted arrow wears the
+   accent. */
+.ueca-table-sort-icon {
+    flex: none;
+    font-size: var(--ueca-table-sort-icon, var(--ueca-icon-sm));
+    color: var(--ueca-table-sort-ink, currentColor);
+}
+
+.ueca-table-header-cell[aria-sort="ascending"] .ueca-table-sort-icon,
+.ueca-table-header-cell[aria-sort="descending"] .ueca-table-sort-icon {
+    color: var(--ueca-table-sort-active-ink, var(--ueca-accent));
+}
+
+/* ---- body ---- */
+
+.ueca-table-cell {
+    display: flex;
+    align-items: center;
+    position: relative;
+    min-height: var(--ueca-table-row-min-h, var(--ueca-control-h-md));
+    padding: var(--ueca-space-tiny) var(--ueca-table-cell-pad-x, var(--ueca-space-small));
+    border-bottom: var(--ueca-table-row-border, var(--ueca-hairline) solid var(--ueca-border));
+    font-size: var(--ueca-table-font, var(--ueca-text-sm));
+    color: var(--ueca-ink);
+    min-width: 0;   /* let the ellipsis below actually engage inside a grid track */
+}
+
+.ueca-table-cell-content {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+}
+
+/* A focusable thing in a cell — a NavLink, a row action — sits flush inside the span
+   above, which has zero padding and clips. An outward ring is therefore cut on ALL FOUR sides and
+   is invisible: as measured, a link filled the span exactly (0px on every edge) while its
+   ring asked for 4px. Padding cannot fix it (it would misalign every cell) and neither can dropping
+   the clip, because the clip IS the ellipsis. Inset is the only mechanism left — which is the
+   general rule, see css-practices.md#reserving-room-for-focus. */
+.ueca-table-cell-content :focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 var(--ueca-stroke-emphasis) var(--ueca-focus-ring);
+}
+
+/* Alignment applies to the flex main axis, so it moves the content box rather than just the text —
+   which matters for a cell holding a StatusLabel or a button rather than a string. */
+.ueca-align-left {
+    justify-content: flex-start;
+    text-align: left;
+}
+
+.ueca-align-center {
+    justify-content: center;
+    text-align: center;
+}
+
+.ueca-align-right {
+    justify-content: flex-end;
+    text-align: right;
+}
+
+/* Hover and selection are painted on the cells, driven by a class on the (box-less) row. */
+.ueca-table-body-row.ueca-selectable .ueca-table-cell {
+    cursor: pointer;
+}
+
+.ueca-table-body-row:hover .ueca-table-cell {
+    background-color: var(--ueca-hover);
+}
+
+/* Selection is a highlight plus one light border around the RECORD — never boxes around the
+   individual cells. The row generates no box, but CSS custom properties cascade through
+   display:contents: the row sets --ueca-row-line and every cell composes its piece of the outline
+   (top+bottom everywhere, the left edge on the first cell, the right edge on the last). */
+.ueca-table-body-row .ueca-table-cell {
+    box-shadow:
+        inset 0 1px 0 var(--ueca-row-line, transparent),
+        inset 0 -1px 0 var(--ueca-row-line, transparent);
+}
+
+.ueca-table-body-row .ueca-table-cell:first-child {
+    box-shadow:
+        inset 1px 0 0 var(--ueca-row-line, transparent),
+        inset 0 1px 0 var(--ueca-row-line, transparent),
+        inset 0 -1px 0 var(--ueca-row-line, transparent);
+}
+
+.ueca-table-body-row .ueca-table-cell:last-child {
+    box-shadow:
+        inset -1px 0 0 var(--ueca-row-line, transparent),
+        inset 0 1px 0 var(--ueca-row-line, transparent),
+        inset 0 -1px 0 var(--ueca-row-line, transparent);
+}
+
+.ueca-table-body-row.ueca-selected {
+    --ueca-row-line: color-mix(in srgb, var(--ueca-accent) 35%, transparent);
+}
+
+.ueca-table-body-row.ueca-selected .ueca-table-cell {
+    background-color: var(--ueca-selected);
+}
+
+/* The CURRENT row — where keyboard navigation stands — gets a firmer outline, and only while the
+   table actually has keyboard focus; it is a cursor, not a state. `keyboard-focus` (see
+   tableInteractions.ts) keeps it off after mouse use, which :focus-visible alone does not. */
+.ueca-table.ueca-keyboard-focus:focus-visible .ueca-table-body-row.ueca-current {
+    --ueca-row-line: var(--ueca-accent-dim);
+}
+
+/* ---- row actions ---- */
+
+/* Rendered ONLY for the active row (table.tsx) — no display toggle here, because a hidden copy in
+   every row would repeat the shared action button's DOM id down the table. Floated over the cell's
+   right edge so they never change the column's width — the reason they are absolute rather than
+   part of the flex flow. The chip chrome is themable (--ueca-table-actions-*): a theme whose action
+   buttons carry their own outline can de-chrome it entirely. */
+.ueca-table-cell-actions {
+    display: flex;
+    position: absolute;
+    right: var(--ueca-space-tiny);
+    align-items: center;
+    gap: var(--ueca-space-tiny);
+    padding: 0 var(--ueca-space-tiny);
+    background-color: var(--ueca-table-actions-bg, var(--ueca-surface));
+    border: var(--ueca-table-actions-border, var(--ueca-hairline) solid var(--ueca-border));
+    border-radius: var(--ueca-radius-sm);
+    box-shadow: var(--ueca-table-actions-shadow, var(--ueca-shadow-1));
+}
+
+/* Row-action buttons wear the shared chrome (.ueca-chromed-icon-buttons in iconButton.css), which
+   the actions element carries. Their size is the row's: the xsmall rung a row action is drawn at,
+   which a theme can retune here (--ueca-table-action-btn-w/-h, --ueca-table-action-icon) without
+   restyling every xsmall icon button in the app. The defaults are the rung's own, so nothing moves
+   unless a theme asks; a row action an app gave another size keeps it. The glyph is given as
+   font-size for a registry Icon (drawn at size "inherit") and as the svg's box for a bare SVG. */
+.ueca-table-cell-actions .ueca-icon-button-xsmall {
+    width: var(--ueca-table-action-btn-w, var(--ueca-control-h-xs));
+    height: var(--ueca-table-action-btn-h, var(--ueca-control-h-xs));
+    font-size: var(--ueca-table-action-icon, var(--ueca-icon-sm));
+}
+
+.ueca-table-cell-actions .ueca-icon-button-xsmall svg {
+    width: var(--ueca-table-action-icon, var(--ueca-icon-sm));
+    height: var(--ueca-table-action-icon, var(--ueca-icon-sm));
+}
+
+
+/* ---- filter row ---- */
+
+/* Sits directly under the header row and scrolls with it — sticky at exactly one header height,
+   which is why the header height is fixed rather than a min. */
+.ueca-table-filter-cell {
+    display: flex;
+    align-items: center;
+    position: sticky;
+    top: var(--ueca-control-h-md);
+    z-index: 2;
+    height: var(--ueca-control-h-md);
+    padding: 0 var(--ueca-space-default);
+    background-color: var(--ueca-surface);
+    border-bottom: var(--ueca-hairline) solid var(--ueca-border);
+}
+
+/* A filter box IS a text field, so it reads the same --ueca-input-* tokens a TextField does rather than
+   the generic ones. It was on --ueca-border where a field is on --ueca-input-line, and it answered focus with
+   a bare border change where a field also glows — near-miss styling, which reads as sloppier than
+   an outright different design. Only the TYPE and HEIGHT stay its own: the filter row is a dense
+   strip under the header, not a form field. */
+.ueca-table-filter-input {
+    width: 100%;
+    min-width: 0;
+    height: var(--ueca-control-h-xs);
+    padding: 0 var(--ueca-space-default);
+    background-color: var(--ueca-surface-2);
+    border: var(--ueca-hairline) solid var(--ueca-input-line, var(--ueca-border));
+    border-radius: var(--ueca-input-radius, var(--ueca-radius-sm));
+    font-family: var(--ueca-input-font, var(--ueca-font-ui));
+    font-size: var(--ueca-text-xs);
+    color: var(--ueca-ink);
+    outline: none;
+    transition: border-color var(--ueca-motion-base) var(--ueca-ease),
+        box-shadow var(--ueca-motion-base) var(--ueca-ease);
+}
+
+.ueca-table-filter-input::placeholder {
+    color: var(--ueca-ink-disabled);
+}
+
+.ueca-table-filter-input:hover {
+    border-color: var(--ueca-input-line-active, var(--ueca-accent-dim));
+}
+
+.ueca-table-filter-input:focus-visible {
+    border-color: var(--ueca-input-line-active, var(--ueca-accent-dim));
+    box-shadow: var(--ueca-input-focus-shadow, none);
+}
+
+/* ---- sticky first column ---- */
+
+/* Pinned cells need an OPAQUE surface: content scrolls underneath them, and the hover/selected
+   tints are translucent color-mixes, so each state gets an opaque equivalent mixed over the
+   surface instead of over whatever happens to be scrolling past. */
+.ueca-table.ueca-sticky-first .ueca-col-sticky {
+    position: sticky;
+    z-index: 1;
+    background-color: var(--ueca-surface);
+}
+
+.ueca-table.ueca-sticky-first .ueca-col-sticky-first {
+    left: 0;
+    /* The visual edge of the pinned region — a border, not a shadow, so it cannot collide with
+       the row-outline shadows above. */
+    border-right: var(--ueca-hairline) solid var(--ueca-border);
+}
+
+/* Header and filter cells are sticky on BOTH axes; they must also pass over the other header
+   cells (z 2) that slide beneath them horizontally. */
+.ueca-table.ueca-sticky-first .ueca-table-header-cell.ueca-col-sticky,
+.ueca-table.ueca-sticky-first .ueca-table-filter-cell.ueca-col-sticky {
+    z-index: 3;
+}
+
+.ueca-table.ueca-sticky-first .ueca-table-body-row:hover .ueca-table-cell.ueca-col-sticky {
+    background-color: color-mix(in srgb, var(--ueca-accent) 8%, var(--ueca-surface));
+}
+
+.ueca-table.ueca-sticky-first .ueca-table-body-row.ueca-selected .ueca-table-cell.ueca-col-sticky {
+    background-color: color-mix(in srgb, var(--ueca-accent) 14%, var(--ueca-surface));
+}
+
+/* ---- resizable columns ---- */
+
+/* A grab strip over the header cell's right edge. The header cell is position:sticky, which makes
+   it the containing block, so absolute positioning is against the cell itself. */
+.ueca-table-resize-handle {
+    position: absolute;
+    top: 0;
+    right: -4px;
+    width: 9px;
+    height: 100%;
+    cursor: col-resize;
+    z-index: 1;
+    touch-action: none;   /* pointer-capture drag — do not let the browser pan instead */
+}
+
+.ueca-table-resize-handle::after {
+    content: "";
+    position: absolute;
+    top: 20%;
+    bottom: 20%;
+    left: 4px;
+    width: var(--ueca-hairline);
+    background-color: var(--ueca-border);
+    transition: background-color var(--ueca-motion-base) var(--ueca-ease);
+}
+
+.ueca-table-resize-handle:hover::after {
+    background-color: var(--ueca-accent);
+    width: var(--ueca-stroke-emphasis);
+}
+
+/* The handle hangs into the next cell; the header cell must not clip it. */
+.ueca-table-header-cell {
+    overflow: visible;
+}
+
+/* …except past the last column, where the next cell is the filler, and the filler can be 0px wide:
+   a minmax() column takes the free space before a flexible track gets any. A handle hanging past
+   the table's content then widened what scrolls, so a table whose columns filled it exactly
+   scrolled sideways by 4px. The last handle stays inside its cell, its line on the cell's edge. */
+.ueca-table-header-cell:nth-last-child(2) > .ueca-table-resize-handle {
+    right: 0;
+}
+
+.ueca-table-header-cell:nth-last-child(2) > .ueca-table-resize-handle::after {
+    left: auto;
+    right: 0;
+}
+
+/* ---- keyboard navigation ----
+   Deliberately NO outline around the table and NO rings around cells: the current-row outline
+   (see the --ueca-row-line rules above) is the whole focus indication. Suppressing the UA ring is
+   safe only BECAUSE that row outline exists.
+
+   A focused table with no current row therefore shows no mark until a key moves the cursor. A ring
+   around the table stood in for that case and was removed: the sticky header and pinned column
+   painted over it, and it marked one table's focus differently from another's — ringed where the
+   current row had gone, outlined where it had not. */
+.ueca-table:focus-visible {
+    outline: none;
+}
+
+/* ---- virtualisation ---- */
+
+/* Uniform row height is what the windowing math is built on — lock the cells to it so one
+   oversized cell cannot skew the offset of every row below. */
+.ueca-table.ueca-virtualized .ueca-table-cell {
+    height: var(--ueca-table-row-h);
+    min-height: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    overflow: hidden;
+}
+
+/* Full-width flow spacers standing in for the unrendered rows above and below the window.
+   Deliberately UNPAINTED: these can be 200,000px tall, and any background (a row-striping
+   gradient was tried) forces the compositor to rasterize tiles across the whole surface —
+   checkerboarding during fast scrolling, worse than the blank it was meant to dress up. */
+.ueca-table-spacer {
+    grid-column: 1 / -1;
+}
+
+/* ---- filler, empty, footer ---- */
+
+/* Absorbs the leftover width so real columns keep the width they asked for. */
+.ueca-table-filler {
+    padding: 0;
+}
+
+/* Span every column: `1 / -1` is the whole row regardless of how many columns there are. */
+.ueca-table-empty,
+.ueca-table-footer {
+    grid-column: 1 / -1;
+    padding: var(--ueca-space-medium) var(--ueca-space-small);
+    border-bottom: var(--ueca-hairline) solid var(--ueca-border);
+    text-align: center;
+}
+
+/* z-index 2: above the pinned column's body cells (z 1) that scroll beneath it. Without one the
+   pinned cells painted over the footer, so row numbers showed on its band and hid its first words. */
+.ueca-table-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    background-color: var(--ueca-surface);
+    color: var(--ueca-warning-ink);
+    text-align: left;
+}
+
+/* Both span the grid's full width, which a wide table scrolls: their text stays at the viewport's
+   left edge rather than scrolling away with the columns, and wraps within the viewport. */
+.ueca-table-empty > *,
+.ueca-table-footer > * {
+    position: sticky;
+    left: var(--ueca-space-small);
+    width: max-content;
+    max-width: calc(var(--ueca-table-viewport-w, 100%) - 2 * var(--ueca-space-small));
+}
+/* VirtualList — the spacer owns the full scroll height; the window is the rendered slice,
+   absolutely positioned at the current offset. Nothing here is visual: rows are the caller's
+   business via onRenderItem, and the list draws no chrome of its own. */
+
+.ueca-virtuallist {
+    position: relative;
+    overflow-y: auto;
+    overflow-x: hidden;
+    height: 100%;
+    min-height: 0;
+}
+
+.ueca-virtuallist-spacer {
+    position: relative;
+}
+
+.ueca-virtuallist-window {
+    position: absolute;
+    left: 0;
+    right: 0;
+}
+
+/* Locked to the declared itemSize (inline) — overflow hidden so an oversized row cannot push
+   every row below it off its computed offset. */
+.ueca-virtuallist-item {
+    overflow: hidden;
+}
+
+.ueca-virtuallist-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: var(--ueca-ink-dim);
+    font-size: var(--ueca-text-sm);
+}
+
+/* The viewport is a scroll container, which Chrome makes a tab stop so it can be scrolled by
+   keyboard — so it needs to say when it holds focus. Inset, because it is the clip itself. */
+.ueca-virtuallist:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 var(--ueca-stroke-emphasis) var(--ueca-focus-ring);
+}
+/* FilterableList — search box pinned above, virtualised rows below. The list owns the row shell
+   (height, hover, active, click target); onRenderItem only fills it. */
+
+.ueca-filterablelist {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ueca-space-tiny);
+    height: 100%;
+    min-height: 0;
+}
+
+/* The search box keeps its height; the list absorbs the rest and scrolls. */
+.ueca-filterablelist > .ueca-virtuallist {
+    flex: 1;
+    min-height: 0;
+}
+
+.ueca-filterablelist-row {
+    display: flex;
+    align-items: center;
+    gap: var(--ueca-space-default);
+    height: 100%;
+    padding: 0 var(--ueca-space-default);
+    border-radius: var(--ueca-radius-sm);
+    font-size: var(--ueca-text-sm);
+    color: var(--ueca-ink);
+    cursor: pointer;
+    user-select: none;
+}
+
+.ueca-filterablelist-row:hover {
+    background: color-mix(in srgb, var(--ueca-ink) 8%, transparent);
+}
+
+.ueca-filterablelist-row.ueca-active {
+    background: color-mix(in srgb, var(--ueca-accent) 18%, transparent);
+    color: var(--ueca-accent);
+}
+/* TimeSeriesChart. Colour comes from the chart tokens in themes.css (--ueca-chart-*). The plot is an SVG
+   stretched to its box; its markers are HTML positioned in percent on top of it, and its words sit
+   around it — axis labels beside and below, the legend under the time axis. */
+
+.ueca-tschart {
+    /* The value-axis column, shared by the labels and the time axis that has to clear them. */
+    --ueca-tschart-y-axis-w: 44px;
+    position: relative;
+    width: 100%;
+    min-width: 0;
+    font-family: var(--ueca-font-ui);
+}
+
+.ueca-tschart-body {
+    position: relative;
+    display: flex;
+}
+
+/* plotHeight="fill": the plot takes what the container leaves after the time axis, down to a floor
+   that keeps a line readable. */
+.ueca-tschart-fill {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.ueca-tschart-fill .ueca-tschart-body {
+    flex: 1;
+    min-height: 120px;
+}
+
+.ueca-tschart-y-axis {
+    position: relative;
+    flex: none;
+    width: var(--ueca-tschart-y-axis-w);
+}
+
+.ueca-tschart-y-label {
+    position: absolute;
+    right: var(--ueca-space-default);
+    transform: translateY(-50%);
+    font-size: var(--ueca-text-xs);
+    line-height: 1;
+    color: var(--ueca-chart-axis-ink);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.ueca-tschart-plot {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    cursor: crosshair;
+}
+
+.ueca-tschart-plot:focus-visible {
+    outline: var(--ueca-stroke-emphasis) solid var(--ueca-focus-ring);
+    outline-offset: 2px;
+    border-radius: var(--ueca-radius-xs);
+}
+
+.ueca-tschart-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.ueca-tschart-area {
+    fill: var(--ueca-chart-area);
+    stroke: none;
+}
+
+.ueca-tschart-line {
+    fill: none;
+    stroke: var(--ueca-chart-line);
+    stroke-width: var(--ueca-stroke-emphasis);
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+
+.ueca-tschart-grid,
+.ueca-tschart-threshold {
+    position: absolute;
+    left: 0;
+    right: 0;
+    pointer-events: none;
+}
+
+.ueca-tschart-grid {
+    border-top: var(--ueca-hairline) solid var(--ueca-chart-grid);
+}
+
+/* Dashed on purpose: a threshold is a reference, not a grid line — and it always carries a label or
+   a legend line, since the warning colour alone measures about 2:1 on a light surface. */
+.ueca-tschart-threshold {
+    border-top: var(--ueca-hairline) dashed var(--ueca-chart-threshold);
+}
+
+/* The stretch since the feed stopped: shaded, and named in the legend, so an absence is not read as
+   a zero. */
+.ueca-tschart-gap {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: var(--ueca-chart-gap);
+    border-left: var(--ueca-hairline) solid var(--ueca-chart-grid);
+    pointer-events: none;
+}
+
+/* The legend under the plot. Text never sits ON the plot: Chrome painted the series over any text
+   laid there, even text on an opaque halo placed after the SVG. */
+.ueca-tschart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ueca-space-tiny) var(--ueca-space-small);
+    padding-top: var(--ueca-space-tiny);
+    font-size: var(--ueca-text-xs);
+    line-height: var(--ueca-leading-snug);
+    color: var(--ueca-chart-axis-ink);
+}
+
+.ueca-tschart-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ueca-space-tiny);
+    white-space: nowrap;
+}
+
+.ueca-tschart-legend-threshold {
+    width: var(--ueca-space-small);
+    border-top: var(--ueca-hairline) dashed var(--ueca-chart-threshold);
+}
+
+.ueca-tschart-legend-gap {
+    width: var(--ueca-space-default);
+    height: var(--ueca-space-default);
+    border-radius: var(--ueca-radius-xs);
+    background-color: var(--ueca-chart-gap);
+    border: var(--ueca-hairline) solid var(--ueca-chart-grid);
+}
+
+/* The ring in the surface colour keeps a marker legible where it sits on the line. 8px is the
+   marker size the chart spec sets, used by these two markers only. */
+.ueca-tschart-dot {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border-radius: var(--ueca-radius-circle);
+    background-color: var(--ueca-chart-line);
+    box-shadow: 0 0 0 var(--ueca-stroke-emphasis) var(--ueca-surface);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+
+.ueca-tschart-crosshair {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-left: var(--ueca-hairline) solid var(--ueca-chart-crosshair);
+    pointer-events: none;
+}
+
+/* The band the time labels sit in, under the plot. */
+.ueca-tschart-time-axis {
+    position: relative;
+    height: 20px;
+}
+
+.ueca-tschart-offset {
+    margin-left: var(--ueca-tschart-y-axis-w);
+}
+
+.ueca-tschart-time-label {
+    position: absolute;
+    top: var(--ueca-space-tiny);
+    transform: translateX(-50%);
+    font-size: var(--ueca-text-xs);
+    line-height: 1;
+    color: var(--ueca-chart-axis-ink);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* The hover readout, inside the app tooltip — so it takes that bubble's ink rather than a token. */
+.ueca-tschart-readout {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.ueca-tschart-readout-time {
+    font-size: var(--ueca-text-sm);
+    opacity: 0.8;
+}
+
+.ueca-tschart-readout-value {
+    font-weight: var(--ueca-weight-semibold);
+}
+/* The app's single tooltip.
+
+   Fixed-position because the anchor rect it is handed is viewport-relative
+   (getBoundingClientRect), and pointer-events:none so it can never sit between the pointer and
+   the element that opened it — which would fire an immediate mouseleave and make it flicker.
+
+   The arrow is a rotated square that carries the same ground and the same two edges as the
+   bubble, so the outline reads as one continuous shape rather than a triangle stuck to a box.
+   Colours come from the --ueca-tooltip-* tokens in themes.css, which differ per theme on purpose. */
+
+.ueca-tooltip {
+    position: fixed;
+    z-index: var(--ueca-z-tooltip);
+    pointer-events: none;
+
+    max-width: 260px;
+    padding: 5px 9px;
+
+    background: var(--ueca-tooltip-bg);
+    color: var(--ueca-tooltip-ink);
+    border: var(--ueca-hairline) solid var(--ueca-tooltip-edge);
+    border-radius: var(--ueca-radius-sm);
+    box-shadow: var(--ueca-shadow-2);
+
+    font-family: var(--ueca-font-body);
+    font-size: var(--ueca-text-sm);
+    font-weight: var(--ueca-weight-medium);
+    line-height: var(--ueca-leading-snug);
+    /* Authored line breaks are honoured — a caller who writes "\n" means it. Spaces still
+       collapse and long lines still wrap at max-width, which `pre` would not do. */
+    white-space: pre-line;
+    /* Long words break rather than forcing the bubble past max-width. */
+    overflow-wrap: anywhere;
+
+    animation: ueca-tooltip-in var(--ueca-motion-fast) var(--ueca-ease-out);
+}
+
+.ueca-tooltip-body {
+    display: block;
+}
+
+/* A secondary line for a shortcut, a destination, or a unit — mono and dimmed, under a hairline,
+   so it reads as metadata rather than as more sentence. Callers opt in by putting this class in
+   their tooltip content. */
+.ueca-tooltip-detail {
+    display: block;
+    margin-top: 4px;
+    padding-top: 4px;
+    border-top: var(--ueca-hairline) solid var(--ueca-tooltip-rule);
+    font-family: var(--ueca-font-mono);
+    font-size: var(--ueca-text-2xs);
+    font-weight: var(--ueca-weight-regular);
+    letter-spacing: var(--ueca-tracking-wide);
+    color: var(--ueca-tooltip-dim);
+}
+
+/* ---- Arrow ---- */
+
+.ueca-tooltip-arrow {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    background: var(--ueca-tooltip-bg);
+    /* Only the two edges that end up facing outward once rotated are drawn, so the arrow's
+       outline continues the bubble's rather than crossing it. */
+    border: var(--ueca-hairline) solid var(--ueca-tooltip-edge);
+    transform: rotate(45deg);
+}
+
+.ueca-tooltip-top .ueca-tooltip-arrow {
+    bottom: -5px;
+    left: var(--ueca-tooltip-arrow-left, 50%);
+    margin-left: -4px;
+    border-top-color: transparent;
+    border-left-color: transparent;
+}
+
+.ueca-tooltip-bottom .ueca-tooltip-arrow {
+    top: -5px;
+    left: var(--ueca-tooltip-arrow-left, 50%);
+    margin-left: -4px;
+    border-bottom-color: transparent;
+    border-right-color: transparent;
+}
+
+.ueca-tooltip-left .ueca-tooltip-arrow {
+    right: -5px;
+    top: var(--ueca-tooltip-arrow-top, 50%);
+    margin-top: -4px;
+    border-top-color: transparent;
+    border-right-color: transparent;
+}
+
+.ueca-tooltip-right .ueca-tooltip-arrow {
+    left: -5px;
+    top: var(--ueca-tooltip-arrow-top, 50%);
+    margin-top: -4px;
+    border-bottom-color: transparent;
+    border-left-color: transparent;
+}
+
+/* ---- Entry ---- the bubble emerges FROM the trigger, so the direction follows the placement. */
+
+@keyframes ueca-tooltip-in {
+    from {
+        opacity: 0;
+        transform: translateY(3px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes ueca-tooltip-in-down {
+    from {
+        opacity: 0;
+        transform: translateY(-3px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes ueca-tooltip-in-left {
+    from {
+        opacity: 0;
+        transform: translateX(3px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes ueca-tooltip-in-right {
+    from {
+        opacity: 0;
+        transform: translateX(-3px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+.ueca-tooltip-bottom {
+    animation-name: ueca-tooltip-in-down;
+}
+
+.ueca-tooltip-left {
+    animation-name: ueca-tooltip-in-left;
+}
+
+.ueca-tooltip-right {
+    animation-name: ueca-tooltip-in-right;
+}
+
+/* --ueca-motion-fast drops to 0ms under reduced motion, which removes the fade; the slide has to be
+   dropped explicitly or it still runs as an instant jump. */
+@media (prefers-reduced-motion: reduce) {
+    .ueca-tooltip {
+        animation: none;
+    }
+}
+/* Chart. Plotly draws in .ueca-chart-plot; the figure's own colours come from the theme tokens through
+   Plotly's layout template (chartTheme.ts), so this sheet only sizes the chart and dresses its status
+   line. It ships in styles.css with every other component's CSS. */
+
+.ueca-chart {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+    font-family: var(--ueca-font-ui);
+}
+
+/* height="fill": the height the container gives, down to a floor that keeps a plot readable. */
+.ueca-chart-fill {
+    flex: 1 1 auto;
+    height: 100%;
+    min-height: 160px;
+}
+
+/* Plotly sizes the figure from this element, so it always has the chart's full box. */
+.ueca-chart-plot {
+    position: absolute;
+    inset: 0;
+}
+
+.ueca-chart-status {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--ueca-space-default);
+    color: var(--ueca-ink-dim);
+    font-size: var(--ueca-text-sm);
+    text-align: center;
+}
+
+/* Plotly from the browser's cache arrives at once: the loading line only shows if it is still loading
+   after a moment, so a quick load never flashes it. */
+.ueca-chart-loading {
+    animation: ueca-chart-status-in 0.2s ease-in 0.3s both;
+}
+
+@keyframes ueca-chart-status-in {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+/* CodeBlock: a header (the language, the copy button) over the listing. The code colours are theme
+   tokens (--ueca-code-*, in themes.css), so every theme highlights in its own palette. */
+
+.ueca-code-block {
+    min-width: 0;
+    background: var(--ueca-surface-code);
+    border: var(--ueca-hairline) solid var(--ueca-border);
+    border-radius: var(--ueca-radius-md);
+    overflow: hidden;
+}
+
+.ueca-code-block-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ueca-space-default);
+    min-height: var(--ueca-control-h-sm);
+    padding: 2px var(--ueca-space-tiny) 2px var(--ueca-space-small);
+    background: var(--ueca-surface);
+    border-bottom: var(--ueca-hairline) solid var(--ueca-border);
+}
+
+.ueca-code-block-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--ueca-font-mono);
+    font-size: var(--ueca-text-2xs);
+    font-weight: var(--ueca-weight-medium);
+    letter-spacing: var(--ueca-tracking-wide);
+    text-transform: uppercase;
+    color: var(--ueca-ink-dim);
+}
+
+.ueca-code-block-header .ueca-icon-button {
+    flex: none;
+    color: var(--ueca-ink-dim);
+}
+
+.ueca-code-block-header .ueca-icon-button:hover:not(:disabled) {
+    color: var(--ueca-accent);
+}
+
+.ueca-code-block-body {
+    margin: 0;
+    padding: var(--ueca-space-small);
+    font-family: var(--ueca-font-mono);
+    font-size: var(--ueca-text-sm);
+    line-height: 1.5;
+    color: var(--ueca-ink);
+    overflow-x: auto;
+    tab-size: 4;
+}
+
+/* Scrolled from the keyboard, so it shows focus like any control. Inside the frame: the block
+   clips, and an outward ring would be cut off. */
+.ueca-code-block-body:focus-visible {
+    outline: var(--ueca-stroke-emphasis) solid var(--ueca-focus-ring);
+    outline-offset: calc(-1 * var(--ueca-stroke-emphasis));
+}
+
+/* ---- Tokens: Prism's classes under the package's prefix (highlight.tsx) ---- */
+
+.ueca-code-block-body .ueca-code-comment,
+.ueca-code-block-body .ueca-code-prolog,
+.ueca-code-block-body .ueca-code-doctype,
+.ueca-code-block-body .ueca-code-cdata {
+    color: var(--ueca-ink-dim);
+    font-style: italic;
+}
+
+.ueca-code-block-body .ueca-code-punctuation,
+.ueca-code-block-body .ueca-code-operator {
+    color: var(--ueca-ink-dim);
+}
+
+.ueca-code-block-body .ueca-code-keyword,
+.ueca-code-block-body .ueca-code-rule,
+.ueca-code-block-body .ueca-code-important,
+.ueca-code-block-body .ueca-code-atrule {
+    color: var(--ueca-code-keyword);
+}
+
+.ueca-code-block-body .ueca-code-string,
+.ueca-code-block-body .ueca-code-char,
+.ueca-code-block-body .ueca-code-attr-value,
+.ueca-code-block-body .ueca-code-regex,
+.ueca-code-block-body .ueca-code-template-string {
+    color: var(--ueca-code-string);
+}
+
+.ueca-code-block-body .ueca-code-number,
+.ueca-code-block-body .ueca-code-boolean,
+.ueca-code-block-body .ueca-code-constant,
+.ueca-code-block-body .ueca-code-symbol {
+    color: var(--ueca-code-number);
+}
+
+.ueca-code-block-body .ueca-code-function,
+.ueca-code-block-body .ueca-code-class-name,
+.ueca-code-block-body .ueca-code-maybe-class-name {
+    color: var(--ueca-code-function);
+}
+
+.ueca-code-block-body .ueca-code-tag,
+.ueca-code-block-body .ueca-code-selector,
+.ueca-code-block-body .ueca-code-property {
+    color: var(--ueca-code-tag);
+}
+
+.ueca-code-block-body .ueca-code-attr-name,
+.ueca-code-block-body .ueca-code-parameter,
+.ueca-code-block-body .ueca-code-variable {
+    color: var(--ueca-code-attr);
+}
+
+.ueca-code-block-body .ueca-code-deleted {
+    color: var(--ueca-error);
+}
+
+.ueca-code-block-body .ueca-code-inserted {
+    color: var(--ueca-success);
+}
+
+/* The punctuation of a JSX tag ("<", "/>") reads as part of the tag, as in an editor. */
+.ueca-code-block-body .ueca-code-tag .ueca-code-punctuation {
+    color: inherit;
+}
+
+/* Inside {...} in JSX the code is script again, not the tag around it. */
+.ueca-code-block-body .ueca-code-tag .ueca-code-script {
+    color: var(--ueca-ink);
+}

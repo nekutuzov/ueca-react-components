@@ -10,6 +10,21 @@ line: it is deprecated first and removed with the next one.
   built and tested against, 3.2. 3.2.0 took `^3.2.1`, which let npm pair it with any later 3.x it had
   never been checked on. A new ueca-react line gets a release of this package of the same
   MAJOR.MINOR.
+- **An agent skill ships in the package**, `skills/ueca-react-components/`, for AI coding agents
+  working in an app built on it: a catalogue of every component and service (what each is for, when
+  to take another, its key members, its source path and showcase page), the conventions they share,
+  the services and their bus messages, theming and icons, testing, and composing, presetting or
+  ejecting a component. A test keeps the catalogue in step with the exports.
+- **`npx ueca-react-components skills`** copies it into `.claude/skills/` (`--dest` for another
+  directory, `--auto` for an app's own postinstall). The package still runs nothing on install.
+- **`npx ueca-react-components eject <name>`** copies a component's or service's folder into the app
+  (`src/components/<folder>` by default) to change it freely: its source, CSS, test and helpers, which
+  compile against the installed package, its test testing the copy. The classes of its own are
+  renamed `ueca-*` to `app-*` (`--prefix`), so the package's stylesheet leaves the copy alone. It
+  takes a folder name or anything the folder exports; `--dest`, `--no-tests`, `--list`. Before a
+  release, every unit is ejected into an app on the release tarball, type-checked and tested there.
+- The README opens with the UECA logo (shipped as `assets/ueca-logo.png`) and badges: the npm
+  version, the skill, the license, no runtime dependencies, the ueca-react and React peer ranges.
 
 Nothing else changed.
 

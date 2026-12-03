@@ -56,9 +56,15 @@
         "./styles/*": "./dist/styles/*",
         "./package.json": "./package.json"
     },
+    "bin": {
+        "ueca-react-components": "bin/ueca-react-components.mjs"
+    },
     "files": [
         "dist",
         "src",
+        "skills",
+        "bin",
+        "assets",
         "README.md",
         "CHANGELOG.md",
         "LICENSE"
@@ -70,6 +76,7 @@
         "test:watch": "vitest",
         "coverage": "vitest run --coverage",
         "smoke": "node scripts/pack-smoke.mjs",
+        "eject-check": "node scripts/eject-check.mjs",
         "assemble": "node scripts/assemble-release.mjs",
         "deploy:showcase": "node scripts/deploy-showcase.mjs",
         "showcase": "npm run build && vite build --config showcase/vite.config.ts",

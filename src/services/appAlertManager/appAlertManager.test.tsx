@@ -18,12 +18,17 @@ function alertMessages(): string[] {
 }
 
 // snackbar.css, read from disk because Vitest empties every CSS import. The test tsconfig carries no
-// Node typings, so the one Node API used is typed here.
-declare const process: { getBuiltinModule(id: "node:fs"): { readFileSync(path: string, encoding: "utf8"): string } };
+// Node typings, so the little of the API used is typed here.
+declare const process: {
+    getBuiltinModule(id: "node:fs"): { readFileSync(path: string, encoding: "utf8"): string };
+    getBuiltinModule(id: "node:module"): { createRequire(url: string): { resolve(id: string): string } };
+};
 
+// The package's Snackbar, the one the alert manager renders, found by the package's name: this
+// repository here, the installed package in an app that ejected this folder.
 function snackbarCss(): string {
-    const dir = (import.meta as ImportMeta & { dirname: string }).dirname;
-    return process.getBuiltinModule("node:fs").readFileSync(`${dir}/../../components/flyouts/snackbar/snackbar.css`, "utf8");
+    const manifest = process.getBuiltinModule("node:module").createRequire(import.meta.url).resolve("ueca-react-components/package.json");
+    return process.getBuiltinModule("node:fs").readFileSync(`${manifest.replace(/package\.json$/, "")}src/components/flyouts/snackbar/snackbar.css`, "utf8");
 }
 
 function snackbarOf(text: string) {

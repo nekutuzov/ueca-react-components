@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { TableColumn } from "ueca-react-components";
+import { TableColumn } from "./tableTypes";
 import { cellClass, cellContent, cellOf, compareValues, formatText, stickyClassFor } from "./tableFormat";
 
 type Row = Record<string, unknown>;

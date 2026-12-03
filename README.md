@@ -1,4 +1,12 @@
+![UECA](https://raw.githubusercontent.com/nekutuzov/ueca-react-components/HEAD/assets/ueca-logo.png)
 # ueca-react-components
+
+[![npm version](https://img.shields.io/npm/v/ueca-react-components.svg)](https://www.npmjs.com/package/ueca-react-components)
+[![AI agents: skill included](https://img.shields.io/badge/AI%20agents-skill%20included-8a2be2.svg)](#for-ai-coding-agents)
+[![license](https://img.shields.io/npm/l/ueca-react-components.svg)](https://github.com/nekutuzov/ueca-react-components/blob/master/LICENSE)
+[![runtime dependencies](https://img.shields.io/badge/runtime%20dependencies-0-brightgreen.svg)](https://github.com/nekutuzov/ueca-react-components/blob/master/package.json)
+[![ueca-react](https://img.shields.io/npm/dependency-version/ueca-react-components/peer/ueca-react.svg)](https://www.npmjs.com/package/ueca-react)
+[![react](https://img.shields.io/npm/dependency-version/ueca-react-components/peer/react.svg?color=61dafb)](https://react.dev)
 
 Standard components and services for [UECA-React](https://www.npmjs.com/package/ueca-react)
 applications: about fifty controls (layout, buttons, inputs, overlays, tables, lists, charts) and the
@@ -6,9 +14,9 @@ services an app runs on (dialogs, alerts, the busy display, tooltips, routing, l
 Plain HTML, CSS and SVG, with no UI library underneath. Every component is a UECA component, written
 the same way as the ones in your app.
 
-**[See every component live, and try them in the Playground](https://nekutuzov.github.io/ueca-react-components/)**
-· [UECA-React documentation](https://nekutuzov.github.io/ueca-react-doc/)
-· [Source](https://github.com/nekutuzov/ueca-react-components)
+- **[See every component live, and try them in the Playground](https://nekutuzov.github.io/ueca-react-components/)**
+- [UECA-React documentation](https://nekutuzov.github.io/ueca-react-doc/)
+- [Source](https://github.com/nekutuzov/ueca-react-components)
 
 ## Install
 
@@ -147,9 +155,35 @@ families the way an app does, with the code.
 ## When you need something the package does not have
 
 - **Compose.** Build a new component out of existing ones: the standard UECA way.
-- **Eject.** Copy a component's folder from `node_modules/ueca-react-components/src/components/` into
-  your app and change it freely. The source ships in the package, and a copied folder compiles
-  unchanged: it imports what it shares from `"ueca-react-components"`, like your own code.
+- **Eject.** Copy a component's folder into your app and change it freely:
+
+  ```bash
+  npx ueca-react-components eject button   # into src/components/button/, with its CSS and test
+  ```
+
+  The source ships in the package, and the copy compiles unchanged: it imports what it shares from
+  `"ueca-react-components"`, like your own code. Its own CSS classes are renamed `ueca-*` to `app-*`
+  (`--prefix` picks another), so the package's stylesheet leaves it alone. It takes a folder name or
+  anything the folder exports (`SaveButton`, `useTable`); `--dest` puts it elsewhere, `--no-tests`
+  leaves its test behind, `--list` lists what can be ejected. Your code imports the copy by its path;
+  the package's own components keep the original.
+
+## For AI coding agents
+
+The package ships an agent skill: a catalogue of every component and service (what it is for, when to
+take another, its key members, its source and its showcase page), the conventions they share, and how
+to wire the services, theme, test, compose and eject. Copy it into your app beside ueca-react's own
+skills:
+
+```bash
+npx ueca-react-skills              # ueca-react's: the UECA component pattern
+npx ueca-react-components skills   # this package's: which component does what
+```
+
+Both land in `.claude/skills/`; `--dest <path>` writes them elsewhere. Installing the package writes
+nothing into your project; to keep the copy in step with upgrades, add a postinstall of your own:
+`"postinstall": "ueca-react-skills --auto && ueca-react-components skills --auto"`. More in
+[skills/README.md](https://github.com/nekutuzov/ueca-react-components/blob/master/skills/README.md).
 
 ## Entries
 

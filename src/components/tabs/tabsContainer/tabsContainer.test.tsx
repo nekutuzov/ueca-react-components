@@ -56,12 +56,23 @@ function panel(): HTMLElement {
 }
 
 // Stylesheets are read from disk because Vitest empties every CSS import, `?raw` included. The test
-// tsconfig carries no Node typings, so the one Node API used is typed here.
-declare const process: { getBuiltinModule(id: "node:fs"): { readFileSync(path: string, encoding: "utf8"): string } };
+// tsconfig carries no Node typings, so the little of the API used is typed here.
+declare const process: {
+    getBuiltinModule(id: "node:fs"): { readFileSync(path: string, encoding: "utf8"): string };
+    getBuiltinModule(id: "node:module"): { createRequire(url: string): { resolve(id: string): string } };
+};
 
-function projectFile(path: string): string {
+// This folder's own stylesheet, beside the test, so the test still reads it in an ejected copy.
+function ownFile(name: string): string {
     const dir = (import.meta as ImportMeta & { dirname: string }).dirname;
-    return process.getBuiltinModule("node:fs").readFileSync(`${dir}/../../../../${path}`, "utf8");
+    return process.getBuiltinModule("node:fs").readFileSync(`${dir}/${name}`, "utf8");
+}
+
+// A file of the package's own source, found by the package's name: this repository here, the installed
+// package in an app that ejected this folder.
+function packageFile(path: string): string {
+    const manifest = process.getBuiltinModule("node:module").createRequire(import.meta.url).resolve("ueca-react-components/package.json");
+    return process.getBuiltinModule("node:fs").readFileSync(`${manifest.replace(/package\.json$/, "")}${path}`, "utf8");
 }
 
 // What a stylesheet declares for this element: every rule whose selector matches it, later rules
@@ -376,7 +387,7 @@ describe("TabsContainer", () => {
         // the horizontal rule under it and had no divider beside the panel.
         it("draws a vertical strip's divider beside the panel, and a horizontal one's under the strip", async () => {
             const { model } = await mount(TabsContainer, { id: "tabs", tabsConfig: [GENERAL], orientation: "vertical" });
-            const css = projectFile("src/components/tabs/tabsContainer/tabsContainer.css");
+            const css = ownFile("tabsContainer.css");
 
             expect(declarationsFor(css, document.querySelector(".ueca-tabs-header"))).toMatchObject({
                 "flex-direction": "column",
@@ -429,12 +440,12 @@ describe("TabsContainer", () => {
             await mount(TabsContainer, { id: "tabs", tabsConfig: [GENERAL] });
 
             expect(panel()).toHaveClass("ueca-focus-bleed");
-            expect(ruleDeclarations(projectFile("src/styles/base.css"), ".ueca-focus-bleed")).toEqual({
+            expect(ruleDeclarations(packageFile("src/styles/base.css"), ".ueca-focus-bleed")).toEqual({
                 padding: "var(--ueca-focus-bleed)",
                 margin: "calc(-1 * var(--ueca-focus-bleed))",
                 "scroll-padding": "var(--ueca-focus-bleed)"
             });
-            expect(projectFile("src/styles/tokens.css")).toMatch(/--ueca-focus-bleed:\s*\d+px;/);
+            expect(packageFile("src/styles/tokens.css")).toMatch(/--ueca-focus-bleed:\s*\d+px;/);
         });
 
         // fill's width: 100% held the panel to the container's width, so the bleed's negative margins
@@ -922,7 +933,7 @@ describe("TabsContainer", () => {
         // run under the strip and past the container's sides.
         it("rings the focused panel inside its edge, in the focus ring's colour", async () => {
             await mount(TabsContainer, { id: "tabs", tabsConfig: [GENERAL] });
-            const css = projectFile("src/components/tabs/tabsContainer/tabsContainer.css");
+            const css = ownFile("tabsContainer.css");
 
             expect(panel().matches(".ueca-tabs-container > .ueca-focus-bleed")).toBe(true);
             expect(ruleDeclarations(css, ".ueca-tabs-container > .ueca-focus-bleed:focus-visible")).toEqual({
